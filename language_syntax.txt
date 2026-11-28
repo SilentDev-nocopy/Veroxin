@@ -147,7 +147,7 @@ The compiler removes unused code. For example, it omits an `IF` statement whose 
 1. Function declarations:
 	Function without arguments:
 [FN:test]
-psh:({}) -> NULL VALUE (No text is written) #compiler leaves it out!
+psh:() -> NULL VALUE (No text is written) #compiler leaves it out!
 [/FN:test]
 
 Operators:
@@ -169,8 +169,10 @@ Conditions:
 [IF : variable_name == 100 [DO: random_function_name[] ]] [/IF]
 [ELIF : variable_name == 101 [DO: random_function_name_2[] ]] [/ELIF]
 [ELSE: [random_function_name_3[]]] [/ELSE]
-#The [DO: ...] section is optional. Add it if you want an action to run after the IF statement succeeds.
-#Command words:
-	DO -> do/run
-	PASS -> do nothing and continue with the next line.
+# The [DO: ...] section is optional. Include it to execute an action when the IF condition is true.
+# Command words:
+	DO -> execute the specified action
+	PASS -> do nothing.
 	
+for loops:
+	[FOR: variable_name ++1 variable_name_2 [DO: function_name[]]] -> Increments variable_name by 1 until it reaches variable_name_2. Use "--1" or "--2" to decrement by 1 or 2, or "++2" to increment by 2.
