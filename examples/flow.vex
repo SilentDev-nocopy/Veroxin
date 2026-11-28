@@ -1,0 +1,19 @@
+# Variables, conditions and a loop /#
+[FN:main]
+[count:int=1]
+[limit:int=3]
+[greeting:str="Veroxin"]
+
+psh:(greeting[value])
+
+[IF: count[value] == 1 [DO: psh:("start")]] [/IF]
+
+[FOR: count[value] ++1 limit[value] [DO: psh:(count[value])]] [/FOR]
+
+count[@value:int=10]
+[IF: count[value] > limit[value]]
+    psh:("done")
+[/IF]
+
+count[(!-)]
+[/FN:main]

@@ -1,9 +1,10 @@
 Functions (color: yellow): [FN:function_name], [FN:function_name, [{argument_name:type=default_value}]], [/FN:function_name], function_name[], psh:
-Conditions (color: orange): IF, ELIF, ELSE, DO, PASS, [/IF], [/ELIF], [/ELSE]
+NOTE: This is a design note; the canonical token list is in docs/spec.md.
+Conditions (color: orange): IF, ELIF, ELSE, FOR, DO, PASS, BREAK, SKIP, [/IF], [/ELIF], [/ELSE], [/FOR]
 Keywords/directives (color: burgundy): $Global, $Local, $Include, $Module, !Manual!, %c
 @-keywords (color: red): @type, @value, @type&value; every token starting with @ is red
 Types (color: pink ): string, flt, int, bool, mod
 Boolean values (color: cyan): true, false, TRUE, FALSE, T, F
-Operators (color: turkish): ==, =, !=, <, !<, >, !>, <=, >=
-Special syntax (color: red): (!-), [ ], { }, ( ), :, ,, ;
+Operators (color: turkish): ==, =, !=, <, !<, >, !>, <=, >=, +, -, *, /, %, &&, ||, !, ++, --
+Special syntax (color: red): %t, [value], [type], (!-), [ ], { }, ( ), :, ,, ;
 Comments (color: grey): #, /#; everything from # to /#, including both markers, is grey.

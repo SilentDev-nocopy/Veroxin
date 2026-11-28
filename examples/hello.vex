@@ -1,0 +1,4 @@
+# Minimal Veroxin program /#
+[FN:main]
+psh:("Hello, world!")
+[/FN:main]

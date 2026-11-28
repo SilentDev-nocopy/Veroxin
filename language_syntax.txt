@@ -1,3 +1,4 @@
+NOTE: This is a historical design draft. The canonical specification is docs/spec.md.
 NOTE: Memory management is automatic. Manual memory management will only be available in a future version.
 
 Veroxin is a compiled language with its own compiler.
