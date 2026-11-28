@@ -5,6 +5,7 @@
 #include "cli/cli.hpp"
 #include "diag/diagnostic.hpp"
 #include "frontend/frontend.hpp"
+#include "sema/sema.hpp"
 #include "version.hpp"
 
 namespace {
@@ -63,6 +64,17 @@ int main(int argc, char* argv[]) {
             if (frontend.diagnostics.hasErrors()) {
                 std::cerr << frontend.diagnostics.render();
                 return 1;
+            }
+            trace(options.verbose, "analyzing semantics");
+            vx::sema::SemaResult sema = vx::sema::analyze(*frontend.program);
+            if (sema.diagnostics.hasErrors()) {
+                std::cerr << sema.diagnostics.render();
+                return 1;
+            }
+            if (options.verbose) {
+                trace(true, "dead code: " + std::to_string(sema.unused_variables) +
+                                " unused variables, " + std::to_string(sema.empty_branches) +
+                                " empty branches");
             }
             if (options.command == vx::cli::Command::Check) {
                 std::cout << "check: OK (" << frontend.program->statements().size()

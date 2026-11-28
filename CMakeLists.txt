@@ -12,6 +12,7 @@ add_library(veroxin_core STATIC
     src/lexer/lexer.cpp
     src/parser/parser.cpp
     src/frontend/frontend.cpp
+    src/sema/sema.cpp
 )
 target_include_directories(veroxin_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 

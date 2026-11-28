@@ -252,7 +252,7 @@ step           = ( "++" | "--" ) integer ;
 | 0 | Canonical specification, examples | done in this draft |
 | 1 | CMake project, CLI, diagnostics, tests | done |
 | 2 | Lexer, parser, AST, AST dump | done |
-| 3 | Semantic analysis | in progress |
-| 4 | LLVM code generation, build/clean driver | planned |
+| 3 | Semantic analysis, symbol tables, DCE | done |
+| 4 | LLVM code generation, build/clean driver | in progress |
 | 5 | Modules and SDL3 bindings | planned |
 | 6 | VS Code extension, docs, CI | planned |

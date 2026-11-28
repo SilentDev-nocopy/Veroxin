@@ -7,9 +7,13 @@ target_link_libraries(veroxin_lexer_tests PRIVATE veroxin_core)
 add_executable(veroxin_parser_tests test_parser.cpp)
 target_link_libraries(veroxin_parser_tests PRIVATE veroxin_core)
 
+add_executable(veroxin_sema_tests test_sema.cpp)
+target_link_libraries(veroxin_sema_tests PRIVATE veroxin_core)
+
 add_test(NAME cli_unit_tests COMMAND veroxin_cli_tests)
 add_test(NAME lexer_tests COMMAND veroxin_lexer_tests)
 add_test(NAME parser_tests COMMAND veroxin_parser_tests)
+add_test(NAME sema_tests COMMAND veroxin_sema_tests)
 
 add_test(NAME cli_version COMMAND veroxin version)
 set_tests_properties(cli_version PROPERTIES
@@ -27,6 +31,12 @@ set_tests_properties(cli_check_hello PROPERTIES
     PASS_REGULAR_EXPRESSION "check: OK"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
-foreach(test_name cli_unit_tests lexer_tests parser_tests)
+add_test(NAME cli_check_sema_error COMMAND veroxin check tests/fixtures/bad_sema.vex)
+set_tests_properties(cli_check_sema_error PROPERTIES
+    FAIL_REGULAR_EXPRESSION "error\\[ESEM001\\]"
+    WILL_FAIL TRUE
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests)
     set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()

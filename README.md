@@ -8,10 +8,10 @@ repository root are historical design notes.
 
 ## Current status
 
-Phases 0-2 are in place: the specification, examples, CMake project, CLI, diagnostics, lexer,
-parser, AST and tests. `veroxin check` now parses `.vex` files and reports all lexer/parser
-errors. `veroxin build` and `clean` still report `EBLD001` until the semantic analysis and
-code generation phases land.
+Phases 0-3 are in place: the specification, examples, CMake project, CLI, diagnostics, lexer,
+parser, AST and semantic analysis with tests. `veroxin check` parses and type-checks `.vex`
+files and reports all lexer/parser/semantic errors together. `veroxin build` and `clean` still
+report `EBLD001` until LLVM code generation lands.
 
 ## Build and test
 
