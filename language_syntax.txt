@@ -42,11 +42,13 @@ The compiler is written in Go.
 
 
 
-"$" usage:		#name: includer keyword
-	Used to mark a function or variable as global or public.
-	Used to access external `.vex` files.
-	Used to access built-in and external modules.
+"$" usage:		#name: includer/accessing keyword
+	Used to mark a function or variable as global or public. -> $Global [FN:function_name] [/FN:function_name], $Global [var_name1:int=1] , $Local [FN:function_name] [/FN:function_name], $Local [var_name1:int=1]
+	Used to access external `.vex` files. -> $Include /home/user/another_veroxin_file.vex
+	Used to access built-in and external modules. -> $Module SDL_module
 
+<> usage:		#name: addon keyword
+	To create a custom module, write it in the Veroxin language. To make it available to the compiler, add the "<MODULE>" keyword on top of the file.
 
 
 
@@ -59,7 +61,7 @@ The compiler is written in Go.
 
 
 "#" and "/#" usage:
-	Use "#" to begin a comment section and "/#" to end one.
+	Use "#" to begin a comment section and "/#" to end one. example: # kommentszöveg /#
 
 
 
@@ -76,7 +78,7 @@ Indentation is not used!
 Separate scopes are not used!
 
 Global variable -> $Global [variable_name:int=1] # You can bundle multiple variables together instead of writing "$Global" before each one. To bundle them, use "{}". Example: "$Global {[variable_name:int=1],[variable_name_2:flt=3]}"
-Local variable (accessible only inside the calling function) -> $Local [FN:asd, [variable_name:str=asd]]. To use multiple variables: [FN:asd, {[variable_name:str=asd],[variable_name_2:str=asd_ketto]}]
+Local variable (accessible only inside the calling function) -> $Local [FN:asd, [variable_name:str=asd]]. To use multiple variables: $Local [FN:asd, {[variable_name:str=asd],[variable_name_2:str=asd_ketto]}]
 
 
 
@@ -109,6 +111,10 @@ To access code from another `.vex` file, use `$Include filename.vex`. To include
 
 To access additional, non-built-in features, include modules with the `$Module` keyword. For example, use `$Module module_name`. To include multiple modules, enclose their names in `{}` and separate them with commas.
 
+
+
+
+
 To set a module to a variable write this:
 $Global	[variable_name:mod=$Module:module_name] -> yes, here you have to put colon after $Module, otherwise the compiler may interpret the module name as a regular value instead of a module reference. 
 
@@ -124,7 +130,7 @@ The compiler removes unused code. For example, it omits an `IF` statement whose 
 #	Memory management is automatic by default, but you can override or disable it. These options are not recommended for beginners.
 #	In automatic mode, the compiler manages memory for you, aiming for reliable and consistent memory usage.
 #	In manual mode, the compiler does not manage memory. You are responsible for handling it yourself, which can be risky and dangerous.
-#	To turn automatic memory management off compitly, use the "!Manual!" on top of the file.
+#	To turn automatic memory management off completely, use the "!Manual!" on top of the file.
 
 
 #	In automatic mode:
@@ -141,7 +147,7 @@ The compiler removes unused code. For example, it omits an `IF` statement whose 
 1. Function declarations:
 	Function without arguments:
 [FN:test]
-psh:({}) -> NULL VALUE (No text is written) #compiller leaves it out!
+psh:({}) -> NULL VALUE (No text is written) #compiler leaves it out!
 [/FN:test]
 
 Operators:
