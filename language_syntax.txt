@@ -80,7 +80,7 @@ Separate scopes are not used!
 Global variable -> $Global [variable_name:int=1] # You can bundle multiple variables together instead of writing "$Global" before each one. To bundle them, use "{}". Example: "$Global {[variable_name:int=1],[variable_name_2:flt=3]}"
 Local variable (accessible only inside the calling function) -> $Local [FN:asd, [variable_name:str=asd]]. To use multiple variables: $Local [FN:asd, {[variable_name:str=asd],[variable_name_2:str=asd_ketto]}]
 
-
+When or retrieving a variable's data, you can specify which property you need: its type or value. To retrieve the type, use var_name1[type]; to retrieve the value, use var_name1[value].
 
 To modify a variable after it has been created:
 	To change its type:
@@ -175,4 +175,10 @@ Conditions:
 	PASS -> do nothing.
 	
 for loops:
-	[FOR: variable_name ++1 variable_name_2 [DO: function_name[]]] -> Increments variable_name by 1 until it reaches variable_name_2. Use "--1" or "--2" to decrement by 1 or 2, or "++2" to increment by 2.
+	[FOR: variable_name3 ++1 variable_name_2 [DO: function_name[]]] [/FOR]  	# For context, variable_name3 is an int with a value of 1, and var_name2 is an int with a value of 5.
+	-> Increments variable_name by 1 until it reaches variable_name_2. Use "--1" or "--2" to decrement by 1 or 2, or "++2" to increment by 2.
+	# Command words:
+	DO -> execute the specified action
+	PASS -> do nothing.
+	BREAK -> Immediately terminates the current FOR loop and continues execution after the loop.
+	SKIPP -> skips the current branch and continues to the next one.
