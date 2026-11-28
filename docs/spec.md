@@ -99,8 +99,9 @@ function's type is planned for a future version.
 - `n[@type:int=1]` changes only the type and converts the stored value.
 - `n[@type&value:flt=3.1]` changes both. `&` combines edit operations.
 - A value or type can be copied from another variable: `b[@value:[a]]`,
-  `b[@type:[a]]`, `b[@type&value:int=[a]]`. Copying creates an independent value, never a
-  reference or alias.
+  `b[@type:[a]]`, `b[@type&value:int=[a]]`. When the source is a variable reference in
+  brackets, the type annotation is omitted and the target keeps its declared type. Copying
+  creates an independent value, never a reference or alias.
 - `n[(!-)]` releases `n` early. Reading a released variable or releasing it twice is an error.
 
 ## 6. Functions
@@ -249,9 +250,9 @@ step           = ( "++" | "--" ) integer ;
 | Phase | Content | Status |
 | ----- | ------- | ------ |
 | 0 | Canonical specification, examples | done in this draft |
-| 1 | CMake project, CLI, diagnostics, tests | in progress |
-| 2 | Lexer, parser, AST | planned |
-| 3 | Semantic analysis | planned |
+| 1 | CMake project, CLI, diagnostics, tests | done |
+| 2 | Lexer, parser, AST, AST dump | done |
+| 3 | Semantic analysis | in progress |
 | 4 | LLVM code generation, build/clean driver | planned |
 | 5 | Modules and SDL3 bindings | planned |
 | 6 | VS Code extension, docs, CI | planned |

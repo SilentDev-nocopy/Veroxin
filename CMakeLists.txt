@@ -8,6 +8,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(veroxin_core STATIC
     src/diag/diagnostic.cpp
     src/cli/cli.cpp
+    src/ast/dump.cpp
+    src/lexer/lexer.cpp
+    src/parser/parser.cpp
+    src/frontend/frontend.cpp
 )
 target_include_directories(veroxin_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 

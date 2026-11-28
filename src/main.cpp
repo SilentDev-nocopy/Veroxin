@@ -4,13 +4,20 @@
 
 #include "cli/cli.hpp"
 #include "diag/diagnostic.hpp"
+#include "frontend/frontend.hpp"
 #include "version.hpp"
 
 namespace {
 
+void trace(bool verbose, const std::string& message) {
+    if (verbose) {
+        std::cout << "[veroxin] " << message << '\n';
+    }
+}
+
 int unimplemented(const std::string& command) {
     vx::diag::DiagnosticBag bag;
-    bag.error("EBLD001", "'" + command + "' is not implemented yet (next phase: lexer and parser)");
+    bag.error("EBLD001", "'" + command + "' is not implemented yet (next phase: code generation)");
     std::cerr << bag.render();
     return 1;
 }
@@ -25,9 +32,7 @@ int main(int argc, char* argv[]) {
     }
 
     const vx::cli::Options& options = *parsed.options;
-    if (options.verbose) {
-        std::cout << "[veroxin] verbose: command selected\n";
-    }
+    trace(options.verbose, "command selected");
 
     switch (options.command) {
         case vx::cli::Command::Version:
@@ -41,25 +46,30 @@ int main(int argc, char* argv[]) {
         case vx::cli::Command::Build:
         case vx::cli::Command::Clean: {
             const std::string path = options.path.empty() ? "main.vex" : options.path;
-            if (options.verbose) {
-                std::cout << "[veroxin] verbose: input=" << path;
-                if (!options.target.empty()) {
-                    std::cout << " target=" << options.target;
-                }
-                std::cout << '\n';
-            }
+            trace(options.verbose, "input=" + path +
+                                       (options.target.empty() ? "" : " target=" + options.target));
             if (!std::filesystem::exists(path)) {
                 vx::diag::DiagnosticBag bag;
                 bag.error("ECLI009", "input file not found: " + path);
                 std::cerr << bag.render();
                 return 1;
             }
-            switch (options.command) {
-                case vx::cli::Command::Check: return unimplemented("check");
-                case vx::cli::Command::Build: return unimplemented("build");
-                case vx::cli::Command::Clean: return unimplemented("clean");
-                default: break;
+            if (options.command == vx::cli::Command::Clean) {
+                return unimplemented("clean");
             }
+            trace(options.verbose, "reading and lexing source");
+            vx::frontend::FrontendResult frontend = vx::frontend::analyzeFile(path);
+            trace(options.verbose, "parsing source");
+            if (frontend.diagnostics.hasErrors()) {
+                std::cerr << frontend.diagnostics.render();
+                return 1;
+            }
+            if (options.command == vx::cli::Command::Check) {
+                std::cout << "check: OK (" << frontend.program->statements().size()
+                          << " top-level statements)\n";
+                return 0;
+            }
+            return unimplemented("build");
         }
         default:
             break;

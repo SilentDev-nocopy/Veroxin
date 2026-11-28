@@ -1,7 +1,15 @@
 add_executable(veroxin_cli_tests test_cli.cpp)
 target_link_libraries(veroxin_cli_tests PRIVATE veroxin_core)
 
+add_executable(veroxin_lexer_tests test_lexer.cpp)
+target_link_libraries(veroxin_lexer_tests PRIVATE veroxin_core)
+
+add_executable(veroxin_parser_tests test_parser.cpp)
+target_link_libraries(veroxin_parser_tests PRIVATE veroxin_core)
+
 add_test(NAME cli_unit_tests COMMAND veroxin_cli_tests)
+add_test(NAME lexer_tests COMMAND veroxin_lexer_tests)
+add_test(NAME parser_tests COMMAND veroxin_parser_tests)
 
 add_test(NAME cli_version COMMAND veroxin version)
 set_tests_properties(cli_version PROPERTIES
@@ -13,3 +21,12 @@ set_tests_properties(cli_help PROPERTIES
 
 add_test(NAME cli_bad_command COMMAND veroxin frobnicate)
 set_tests_properties(cli_bad_command PROPERTIES WILL_FAIL TRUE)
+
+add_test(NAME cli_check_hello COMMAND veroxin check examples/hello.vex)
+set_tests_properties(cli_check_hello PROPERTIES
+    PASS_REGULAR_EXPRESSION "check: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+foreach(test_name cli_unit_tests lexer_tests parser_tests)
+    set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+endforeach()
