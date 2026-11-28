@@ -184,8 +184,9 @@ diagnostic until the future version implements it.
 ## 11. Compilation and optimisations
 
 - `main.vex` is read from the current directory, or from the path passed on the command line.
-- LLVM IR is emitted into a build directory and compiled with `clang --target=<triple>`.
-  Supported targets follow LLVM triples; a missing toolchain produces a clear diagnostic.
+- LLVM IR is emitted into a build directory (`build/<name>.ll`) and compiled with
+  `clang --target=<triple>` into `build/<name>`. Supported targets follow LLVM triples; a
+  missing toolchain produces a clear diagnostic. `veroxin clean <path>` removes both artifacts.
 - Unused variables, unused functions and branches with no observable effect are removed.
   Variables local to local (file-private) functions are deliberately retained.
 - Verbose mode prints each compiler step with its input and result. There is no artificial
@@ -253,6 +254,6 @@ step           = ( "++" | "--" ) integer ;
 | 1 | CMake project, CLI, diagnostics, tests | done |
 | 2 | Lexer, parser, AST, AST dump | done |
 | 3 | Semantic analysis, symbol tables, DCE | done |
-| 4 | LLVM code generation, build/clean driver | in progress |
-| 5 | Modules and SDL3 bindings | planned |
+| 4 | LLVM code generation, build/clean driver | done |
+| 5 | Modules and SDL3 bindings | in progress |
 | 6 | VS Code extension, docs, CI | planned |

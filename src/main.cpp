@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 
+#include "build/driver.hpp"
 #include "cli/cli.hpp"
 #include "diag/diagnostic.hpp"
 #include "frontend/frontend.hpp"
@@ -14,13 +15,6 @@ void trace(bool verbose, const std::string& message) {
     if (verbose) {
         std::cout << "[veroxin] " << message << '\n';
     }
-}
-
-int unimplemented(const std::string& command) {
-    vx::diag::DiagnosticBag bag;
-    bag.error("EBLD001", "'" + command + "' is not implemented yet (next phase: code generation)");
-    std::cerr << bag.render();
-    return 1;
 }
 
 }  // namespace
@@ -49,14 +43,20 @@ int main(int argc, char* argv[]) {
             const std::string path = options.path.empty() ? "main.vex" : options.path;
             trace(options.verbose, "input=" + path +
                                        (options.target.empty() ? "" : " target=" + options.target));
+            if (options.command == vx::cli::Command::Clean) {
+                vx::diag::DiagnosticBag bag;
+                if (!vx::build::clean(path, options.verbose, bag)) {
+                    std::cerr << bag.render();
+                    return 1;
+                }
+                std::cout << "clean: OK (" << path << ")\n";
+                return 0;
+            }
             if (!std::filesystem::exists(path)) {
                 vx::diag::DiagnosticBag bag;
                 bag.error("ECLI009", "input file not found: " + path);
                 std::cerr << bag.render();
                 return 1;
-            }
-            if (options.command == vx::cli::Command::Clean) {
-                return unimplemented("clean");
             }
             trace(options.verbose, "reading and lexing source");
             vx::frontend::FrontendResult frontend = vx::frontend::analyzeFile(path);
@@ -81,7 +81,15 @@ int main(int argc, char* argv[]) {
                           << " top-level statements)\n";
                 return 0;
             }
-            return unimplemented("build");
+            trace(options.verbose, "building executable");
+            vx::build::BuildResult build = vx::build::build(
+                *frontend.program, path, options.target, options.verbose);
+            if (build.diagnostics.hasErrors()) {
+                std::cerr << build.diagnostics.render();
+                return 1;
+            }
+            std::cout << "build: OK (" << build.executable << ")\n";
+            return 0;
         }
         default:
             break;

@@ -1,5 +1,6 @@
 #include "parser/parser.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <functional>
 #include <memory>
@@ -174,8 +175,10 @@ private:
                 take();
                 const Token name = expect(TokenKind::Identifier, "variable name");
                 expect(TokenKind::RBracket, "']'");
-                return std::make_unique<ast::VariableExpr>(
-                    name.text, ast::VariableExpr::Access::Value, token.location);
+                const ast::VariableExpr::Access access = type_query_context_
+                                                             ? ast::VariableExpr::Access::Type
+                                                             : ast::VariableExpr::Access::Value;
+                return std::make_unique<ast::VariableExpr>(name.text, access, token.location);
             }
             case TokenKind::Identifier: {
                 take();
@@ -384,7 +387,11 @@ private:
             type_name = expectTypeName();
             expect(TokenKind::Eq, "'='");
         }
+        type_query_context_ =
+            std::find(edits.begin(), edits.end(), "type") != edits.end() &&
+            std::find(edits.begin(), edits.end(), "value") == edits.end();
         ast::ExprPtr value = parseExpression(0);
+        type_query_context_ = false;
         expect(TokenKind::RBracket, "']'");
         return std::make_unique<ast::AssignStmt>(name.text, std::move(edits), type_name,
                                                  std::move(value), name.location);
@@ -702,6 +709,7 @@ private:
     std::size_t position_ = 0;
     diag::DiagnosticBag diagnostics_;
     bool is_module_ = false;
+    bool type_query_context_ = false;
 };
 
 }  // namespace

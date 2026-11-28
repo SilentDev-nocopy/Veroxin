@@ -8,10 +8,14 @@ repository root are historical design notes.
 
 ## Current status
 
-Phases 0-3 are in place: the specification, examples, CMake project, CLI, diagnostics, lexer,
-parser, AST and semantic analysis with tests. `veroxin check` parses and type-checks `.vex`
-files and reports all lexer/parser/semantic errors together. `veroxin build` and `clean` still
-report `EBLD001` until LLVM code generation lands.
+Phases 0-4 are in place: the specification, examples, CMake project, CLI, diagnostics, lexer,
+parser, AST, semantic analysis and LLVM code generation with tests. `veroxin check` parses and
+type-checks `.vex` files; `veroxin build` emits LLVM IR into `build/`, links it with `clang`
+and produces a runnable executable; `veroxin clean` removes those artifacts. Modules and SDL3
+bindings are planned for phase 5.
+
+LLVM 23 and a `clang` executable on `PATH` are required to build the compiler and to link
+Veroxin programs.
 
 ## Build and test
 
@@ -27,6 +31,9 @@ ctest --test-dir build --output-on-failure
 build/veroxin version
 build/veroxin --help
 build/veroxin check examples/hello.vex
+build/veroxin build examples/hello.vex
+./build/hello
+build/veroxin clean examples/hello.vex
 ```
 
 ## Install

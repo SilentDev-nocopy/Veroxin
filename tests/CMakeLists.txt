@@ -10,10 +10,14 @@ target_link_libraries(veroxin_parser_tests PRIVATE veroxin_core)
 add_executable(veroxin_sema_tests test_sema.cpp)
 target_link_libraries(veroxin_sema_tests PRIVATE veroxin_core)
 
+add_executable(veroxin_codegen_tests test_codegen.cpp)
+target_link_libraries(veroxin_codegen_tests PRIVATE veroxin_core)
+
 add_test(NAME cli_unit_tests COMMAND veroxin_cli_tests)
 add_test(NAME lexer_tests COMMAND veroxin_lexer_tests)
 add_test(NAME parser_tests COMMAND veroxin_parser_tests)
 add_test(NAME sema_tests COMMAND veroxin_sema_tests)
+add_test(NAME codegen_tests COMMAND veroxin_codegen_tests)
 
 add_test(NAME cli_version COMMAND veroxin version)
 set_tests_properties(cli_version PROPERTIES
@@ -37,6 +41,28 @@ set_tests_properties(cli_check_sema_error PROPERTIES
     WILL_FAIL TRUE
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
-foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests)
+add_test(NAME cli_build_hello COMMAND veroxin build examples/hello.vex)
+set_tests_properties(cli_build_hello PROPERTIES
+    PASS_REGULAR_EXPRESSION "build: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME hello_output COMMAND "${CMAKE_SOURCE_DIR}/build/hello")
+set_tests_properties(hello_output PROPERTIES
+    PASS_REGULAR_EXPRESSION "Hello, world!"
+    DEPENDS cli_build_hello)
+
+add_test(NAME cli_build_unknown_target COMMAND veroxin build examples/hello.vex -t unknown)
+set_tests_properties(cli_build_unknown_target PROPERTIES
+    FAIL_REGULAR_EXPRESSION "EBLD002"
+    WILL_FAIL TRUE
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME cli_clean_hello COMMAND veroxin clean examples/hello.vex)
+set_tests_properties(cli_clean_hello PROPERTIES
+    PASS_REGULAR_EXPRESSION "clean: OK"
+    DEPENDS hello_output
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests codegen_tests)
     set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()

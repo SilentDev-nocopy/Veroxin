@@ -92,6 +92,8 @@ b[%t]
         check(contains(dump, "Literal mod \"SDL_module\""), "module reference dumped");
         check(contains(dump, "Assign a [type&value] flt"), "combined edit dumped");
         check(contains(dump, "Variable b [type]"), "%t query dumped");
+        check(contains(dump, "Assign b [type]") && contains(dump, "Variable a [type]"),
+              "type-only edit reads a type query");
     }
     {
         const std::string source = R"vex([FN:main]
