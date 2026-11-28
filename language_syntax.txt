@@ -36,6 +36,16 @@ The compiler is written in Go.
 
 
 
+% usage:
+	"%c":
+		To declare a constant variable type: `[variable_name:%cint=1]`
+		To declare a constant variable value: `[variable_name:int=%c100]`
+		To declare a fully constant variable: `%c[variable_name:int=1]`
+
+	"%t":
+		For variables, "%t" returns the variable's type. For example: `var_name[%t]`
+		NOTE: When used with a function, "%t" will return the function's type. This feature is planned for a future version.
+		 
 
 "&" usage:		#name: connect/combine keyword
 	The "&" keyword is used to combine multiple edit operations into a single modification.
@@ -118,9 +128,9 @@ To access additional, non-built-in features, include modules with the `$Module` 
 To set a module to a variable write this:
 $Global	[variable_name:mod=$Module:module_name] -> yes, here you have to put colon after $Module, otherwise the compiler may interpret the module name as a regular value instead of a module reference. 
 
-To declare a constant variable type, place "%" before the variable type. "%" is the constant keyword. For example: `[variable_name:%int=1]`. The value can be changed.
-To declare a constant variable value, use the "%" keyword before the value. For example: `[variable_name:int=%100]`. The value is fixed, but the variable type can still be changed.
-To declare a fully constant variable, place "%" before the entire variable declaration. For example: `%[variable:int=1]`.
+To declare a constant variable type, place "%c" before the variable type. "%c" is the constant keyword. For example: `[variable_name:%cint=1]`. The value can be changed.
+To declare a constant variable value, use the "%c" keyword before the value. For example: `[variable_name:int=%c100]`. The value is fixed, but the variable type can still be changed.
+To declare a fully constant variable, place "%c" before the entire variable declaration. For example: `%c[variable:int=1]`.
 A variable's name cannot be changed after it has been declared. To use a different name, assign its value to another variable. For example: `var_name2[@type&value:int=[var_name1]]`. ->Copying a variable's value into another variable does not create a reference between them. The two variables remain independent, meaning that changing the value of one variable will not affect the other. This operation copies only the value, not the variable itself, its name, or its identity.
 # To destroy aka free up a variable, use the "(!-)" symbol after its name. in use: "variable_name[(!-)]"
 The compiler reports an error when a value does not match its variable type.
@@ -175,10 +185,10 @@ Conditions:
 	PASS -> do nothing.
 	
 for loops:
-	[FOR: variable_name3 ++1 variable_name_2 [DO: function_name[]]] [/FOR]  	# For context, variable_name3 is an int with a value of 1, and var_name2 is an int with a value of 5.
+	[FOR: variable_name3[value] ++1 variable_name_2[value] [DO: function_name[]]] [/FOR]  	# For context, variable_name3 is an int with a value of 1, and var_name2 is an int with a value of 5.
 	-> Increments variable_name by 1 until it reaches variable_name_2. Use "--1" or "--2" to decrement by 1 or 2, or "++2" to increment by 2.
 	# Command words:
 	DO -> execute the specified action
 	PASS -> do nothing.
 	BREAK -> Immediately terminates the current FOR loop and continues execution after the loop.
-	SKIPP -> skips the current branch and continues to the next one.
+	SKIP -> skips the current branch and continues to the next one. It acts as the continue in other languages.
