@@ -1,5 +1,5 @@
 This file contains the rules for the Veroxin compiler.
-The compiler will be written in Go.
+The compiler will be written in C++.
 It is a command-line tool.
 It builds applications from .vex files.
 During compilation, it prints every step it performs. The compiler must display every operation, including internal processing steps. 
