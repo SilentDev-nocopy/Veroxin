@@ -1,3 +1,5 @@
+NOTE: Memory management is automatic. Manual memory management will only be available in a future version.
+
 Veroxin is a compiled language with its own compiler.
 The compiler reports every error and prevents compilation until all errors are resolved.
 The compiler is written in Go.
@@ -41,7 +43,9 @@ The compiler is written in Go.
 
 
 "$" usage:		#name: includer keyword
-
+	Used to mark a function or variable as global or public.
+	Used to access external `.vex` files.
+	Used to access built-in and external modules.
 
 
 
@@ -53,6 +57,9 @@ The compiler is written in Go.
 "," usage:		#name "small" separate
 	Separates items in a list.
 
+
+"#" and "/#" usage:
+	Use "#" to begin a comment section and "/#" to end one.
 
 
 
@@ -109,25 +116,25 @@ To declare a constant variable type, place "%" before the variable type. "%" is 
 To declare a constant variable value, use the "%" keyword before the value. For example: `[variable_name:int=%100]`. The value is fixed, but the variable type can still be changed.
 To declare a fully constant variable, place "%" before the entire variable declaration. For example: `%[variable:int=1]`.
 A variable's name cannot be changed after it has been declared. To use a different name, assign its value to another variable. For example: `var_name2[@type&value:int=[var_name1]]`. ->Copying a variable's value into another variable does not create a reference between them. The two variables remain independent, meaning that changing the value of one variable will not affect the other. This operation copies only the value, not the variable itself, its name, or its identity.
-To destroy aka free up a variable, use the "(!-)" symbol after its name. in use: "variable_name[(!-)]"
+# To destroy aka free up a variable, use the "(!-)" symbol after its name. in use: "variable_name[(!-)]"
 The compiler reports an error when a value does not match its variable type.
 The compiler removes unused code. For example, it omits an `IF` statement whose body does nothing and any variable that is never used. Variables declared within local functions are an exception and are not removed.
 
-Memory management:
-	Memory management is automatic by default, but you can override or disable it. These options are not recommended for beginners.
-	In automatic mode, the compiler manages memory for you, aiming for reliable and consistent memory usage.
-	In manual mode, the compiler does not manage memory. You are responsible for handling it yourself, which can be risky and dangerous.	
-	To turn automatic memory management off compitly, use the "!Manual!" on top of the file.
+# Memory management:
+#	Memory management is automatic by default, but you can override or disable it. These options are not recommended for beginners.
+#	In automatic mode, the compiler manages memory for you, aiming for reliable and consistent memory usage.
+#	In manual mode, the compiler does not manage memory. You are responsible for handling it yourself, which can be risky and dangerous.
+#	To turn automatic memory management off compitly, use the "!Manual!" on top of the file.
 
 
-	In automatic mode:
-		After a function is no longer called -> free
-		After declaration, the variables kept in memory. They have to be freed manual by hand. "!-"
+#	In automatic mode:
+#		After a function is no longer called -> free
+#		After declaration, the variables kept in memory. They have to be freed manual by hand. "!-"
 
 
 
 
-	in manual mode:
+#	in manual mode:
 
 
 

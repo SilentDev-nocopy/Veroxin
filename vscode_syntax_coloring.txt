@@ -6,4 +6,4 @@ Types (color: pink ): string, flt, int, bool, mod
 Boolean values (color: cyan): true, false, TRUE, FALSE, T, F
 Operators (color: turkish): ==, =, !=, <, !<, >, !>, <=, >=
 Special syntax (color: red): (!-), [ ], { }, ( ), :, ,, ;
-Comments (color: grey): # through end of line
+Comments (color: grey): #, /# between thees 2 symbol and the symbols too.
