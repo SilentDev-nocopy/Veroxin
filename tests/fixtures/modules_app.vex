@@ -1,0 +1,8 @@
+$Include include_helper.vex
+$Module test_module
+[FN:main]
+[m:mod=$Module:test_module]
+psh:(helper_value[value])
+psh:(module_value[value])
+test_fn[]
+[/FN:main]

@@ -6,6 +6,7 @@
 #include "cli/cli.hpp"
 #include "diag/diagnostic.hpp"
 #include "frontend/frontend.hpp"
+#include "modules/loader.hpp"
 #include "sema/sema.hpp"
 #include "version.hpp"
 
@@ -58,15 +59,15 @@ int main(int argc, char* argv[]) {
                 std::cerr << bag.render();
                 return 1;
             }
-            trace(options.verbose, "reading and lexing source");
-            vx::frontend::FrontendResult frontend = vx::frontend::analyzeFile(path);
+            trace(options.verbose, "reading source and resolving modules");
+            vx::modules::LoadResult loaded = vx::modules::loadFile(path);
             trace(options.verbose, "parsing source");
-            if (frontend.diagnostics.hasErrors()) {
-                std::cerr << frontend.diagnostics.render();
+            if (loaded.diagnostics.hasErrors()) {
+                std::cerr << loaded.diagnostics.render();
                 return 1;
             }
             trace(options.verbose, "analyzing semantics");
-            vx::sema::SemaResult sema = vx::sema::analyze(*frontend.program);
+            vx::sema::SemaResult sema = vx::sema::analyze(*loaded.program);
             if (sema.diagnostics.hasErrors()) {
                 std::cerr << sema.diagnostics.render();
                 return 1;
@@ -77,13 +78,13 @@ int main(int argc, char* argv[]) {
                                 " empty branches");
             }
             if (options.command == vx::cli::Command::Check) {
-                std::cout << "check: OK (" << frontend.program->statements().size()
+                std::cout << "check: OK (" << loaded.program->statements().size()
                           << " top-level statements)\n";
                 return 0;
             }
             trace(options.verbose, "building executable");
-            vx::build::BuildResult build = vx::build::build(
-                *frontend.program, path, options.target, options.verbose);
+            vx::build::BuildResult build =
+                vx::build::build(*loaded.program, path, options.target, options.verbose);
             if (build.diagnostics.hasErrors()) {
                 std::cerr << build.diagnostics.render();
                 return 1;

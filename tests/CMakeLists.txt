@@ -13,11 +13,15 @@ target_link_libraries(veroxin_sema_tests PRIVATE veroxin_core)
 add_executable(veroxin_codegen_tests test_codegen.cpp)
 target_link_libraries(veroxin_codegen_tests PRIVATE veroxin_core)
 
+add_executable(veroxin_module_tests test_modules.cpp)
+target_link_libraries(veroxin_module_tests PRIVATE veroxin_core)
+
 add_test(NAME cli_unit_tests COMMAND veroxin_cli_tests)
 add_test(NAME lexer_tests COMMAND veroxin_lexer_tests)
 add_test(NAME parser_tests COMMAND veroxin_parser_tests)
 add_test(NAME sema_tests COMMAND veroxin_sema_tests)
 add_test(NAME codegen_tests COMMAND veroxin_codegen_tests)
+add_test(NAME module_tests COMMAND veroxin_module_tests)
 
 add_test(NAME cli_version COMMAND veroxin version)
 set_tests_properties(cli_version PROPERTIES
@@ -63,6 +67,27 @@ set_tests_properties(cli_clean_hello PROPERTIES
     DEPENDS hello_output
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
-foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests codegen_tests)
+add_test(NAME cli_check_module_app COMMAND veroxin check tests/fixtures/modules_app.vex)
+set_tests_properties(cli_check_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "check: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME cli_build_module_app COMMAND veroxin build tests/fixtures/modules_app.vex)
+set_tests_properties(cli_build_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "build: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME module_app_output COMMAND "${CMAKE_SOURCE_DIR}/build/modules_app")
+set_tests_properties(module_app_output PROPERTIES
+    PASS_REGULAR_EXPRESSION "42"
+    DEPENDS cli_build_module_app)
+
+add_test(NAME cli_clean_module_app COMMAND veroxin clean tests/fixtures/modules_app.vex)
+set_tests_properties(cli_clean_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "clean: OK"
+    DEPENDS module_app_output
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests codegen_tests module_tests)
     set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()

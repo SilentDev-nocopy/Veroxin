@@ -1,0 +1,2 @@
+$Include cycle_b.vex
+[a:int=1]

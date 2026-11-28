@@ -1,0 +1,6 @@
+<MODULE>
+$Global [module_value:int=7]
+$Global [FN:test_fn]
+psh:("module")
+[/FN:test_fn]
+[secret:int=99]

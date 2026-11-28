@@ -173,6 +173,14 @@ declarations and `@value` edits, never as an expression operator.
   `$Global` declarations.
 - `[m:mod=$Module:name]` stores a module handle in a `mod` variable; the colon after
   `$Module` is required.
+- `$Include` paths are resolved relative to the including file first, then from the working
+  directory. Each file is loaded once; a direct or indirect cycle is an error (`EMOD002`).
+- `$Module name` searches `Vexorin/Modules/<name>/main.vex` and `Vexorin/Modules/<name>.vex`
+  in the ancestors of the including file and in the working directory.
+- A `<MODULE>` file contributes only its `$Global` declarations and functions; other
+  top-level statements are not exported. A `<MODULE>` file cannot be the entry point.
+- Loader diagnostics: `EMOD001` missing include, `EMOD002` cycle, `EMOD003` missing module,
+  `EMOD004` module used as entry point, `EMOD005` unreadable module file.
 
 ## 10. Memory model
 

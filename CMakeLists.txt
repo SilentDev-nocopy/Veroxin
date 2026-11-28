@@ -15,6 +15,7 @@ add_library(veroxin_core STATIC
     src/lexer/lexer.cpp
     src/parser/parser.cpp
     src/frontend/frontend.cpp
+    src/modules/loader.cpp
     src/sema/sema.cpp
     src/codegen/codegen.cpp
     src/build/driver.cpp

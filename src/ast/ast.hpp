@@ -347,8 +347,10 @@ private:
 class Program {
 public:
     void add(StmtPtr statement) { statements_.push_back(std::move(statement)); }
+    void setStatements(std::vector<StmtPtr> statements) { statements_ = std::move(statements); }
     void setModule(bool is_module) { is_module_ = is_module; }
     const std::vector<StmtPtr>& statements() const { return statements_; }
+    std::vector<StmtPtr>& editableStatements() { return statements_; }
     bool isModule() const { return is_module_; }
     void dump(std::ostream& out) const;
 

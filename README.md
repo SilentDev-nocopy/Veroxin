@@ -11,8 +11,10 @@ repository root are historical design notes.
 Phases 0-4 are in place: the specification, examples, CMake project, CLI, diagnostics, lexer,
 parser, AST, semantic analysis and LLVM code generation with tests. `veroxin check` parses and
 type-checks `.vex` files; `veroxin build` emits LLVM IR into `build/`, links it with `clang`
-and produces a runnable executable; `veroxin clean` removes those artifacts. Modules and SDL3
-bindings are planned for phase 5.
+and produces a runnable executable; `veroxin clean` removes those artifacts.
+
+Phase 5 is in progress: `$Include` and `$Module` are resolved before semantic analysis, with
+cycle detection and `<MODULE>` export filtering. Native declarations and SDL3 bindings are next.
 
 LLVM 23 and a `clang` executable on `PATH` are required to build the compiler and to link
 Veroxin programs.
