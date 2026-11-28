@@ -2,7 +2,7 @@ NOTE: Memory management is automatic. Manual memory management will only be avai
 
 Veroxin is a compiled language with its own compiler.
 The compiler reports every error and prevents compilation until all errors are resolved.
-The compiler is written in Go.
+The compiler is written in C++.
 
 "[]" usage:		#name: declaration keyword
 	in functions: marks the beginning and end of a function declaration. -> [FN:function_name][/FN:function_name]
