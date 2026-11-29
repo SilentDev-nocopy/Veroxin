@@ -1,0 +1,4 @@
+library m
+native vx_bad = missing(q:wat)
+bogus line
+native vx_bad = missing(q:int)

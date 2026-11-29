@@ -1,0 +1,22 @@
+<MODULE>
+$Global [FN:init]
+vx_sdl_init[{32}]
+psh:(sdl_ok[value])
+[/FN:init]
+
+$Global [FN:create_window]
+vx_sdl_window[{"Veroxin SDL", 640, 480, 0}]
+psh:(sdl_window[value])
+[/FN:create_window]
+
+$Global [FN:wait, [ms:int=16]]
+vx_sdl_delay[{ms[value]}]
+[/FN:wait]
+
+$Global [FN:destroy]
+vx_sdl_destroy[{sdl_window[value]}]
+[/FN:destroy]
+
+$Global [FN:quit]
+vx_sdl_quit[]
+[/FN:quit]

@@ -2,6 +2,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "ast/ast.hpp"
 #include "diag/diagnostic.hpp"
@@ -22,7 +23,8 @@ std::optional<std::string> tripleFor(const std::string& target);
 Artifacts artifactsFor(const std::string& source_path);
 
 BuildResult build(const ast::Program& program, const std::string& source_path,
-                  const std::string& target, bool verbose);
+                  const std::string& target, bool verbose,
+                  const std::vector<std::string>& native_libraries = {});
 bool clean(const std::string& source_path, bool verbose, diag::DiagnosticBag& diagnostics);
 
 }  // namespace vx::build

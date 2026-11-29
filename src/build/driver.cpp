@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -47,7 +48,8 @@ Artifacts artifactsFor(const std::string& source_path) {
 }
 
 BuildResult build(const ast::Program& program, const std::string& source_path,
-                  const std::string& target, bool verbose) {
+                  const std::string& target, bool verbose,
+                  const std::vector<std::string>& native_libraries) {
     BuildResult result;
     const std::optional<std::string> triple = tripleFor(target);
     if (!triple) {
@@ -101,20 +103,49 @@ BuildResult build(const ast::Program& program, const std::string& source_path,
         return result;
     }
 
+    for (const std::string& library : native_libraries) {
+        trace(verbose, "native dependency: -l" + library);
+    }
     trace(verbose, "compiling " + artifacts.ir + " with " + clang);
     const std::string target_flag = "--target=" + *triple;
     std::vector<std::string> arguments = {clang, target_flag, "-O2", artifacts.ir, "-o",
                                           artifacts.executable};
+    for (const std::string& library : native_libraries) {
+        arguments.push_back("-l" + library);
+    }
     std::vector<llvm::StringRef> refs(arguments.begin(), arguments.end());
+    const std::string stderr_path = artifacts.ir + ".err";
+    std::error_code cleanup_error;
+    std::filesystem::remove(stderr_path, cleanup_error);
+    const llvm::StringRef stderr_ref(stderr_path);
+    const std::vector<std::optional<llvm::StringRef>> redirects{std::nullopt, std::nullopt,
+                                                                 stderr_ref};
     std::string execution_error;
-    const int status =
-        llvm::sys::ExecuteAndWait(clang, refs, std::nullopt, {}, 0, 0, &execution_error);
+    const int status = llvm::sys::ExecuteAndWait(clang, refs, std::nullopt, redirects, 0, 0,
+                                                 &execution_error);
+    std::string clang_output;
+    {
+        std::ifstream errors(stderr_path);
+        std::ostringstream buffer;
+        buffer << errors.rdbuf();
+        clang_output = buffer.str();
+    }
+    std::filesystem::remove(stderr_path, cleanup_error);
     if (status != 0) {
-        const std::string detail = execution_error.empty()
-                                       ? "exit status " + std::to_string(status)
-                                       : execution_error;
-        result.diagnostics.error("EBLD004", "clang failed to build " + artifacts.executable +
-                                                ": " + detail);
+        const bool missing_library =
+            clang_output.find("cannot find -l") != std::string::npos ||
+            clang_output.find("library not found for -l") != std::string::npos;
+        if (missing_library) {
+            result.diagnostics.error("EBLD007", "native library not found: " + clang_output);
+        } else {
+            const std::string detail = clang_output.empty()
+                                           ? (execution_error.empty()
+                                                  ? "exit status " + std::to_string(status)
+                                                  : execution_error)
+                                           : clang_output;
+            result.diagnostics.error("EBLD004", "clang failed to build " + artifacts.executable +
+                                                     ": " + detail);
+        }
         return result;
     }
     trace(verbose, "linked " + artifacts.executable);
@@ -124,7 +155,7 @@ BuildResult build(const ast::Program& program, const std::string& source_path,
 bool clean(const std::string& source_path, bool verbose, diag::DiagnosticBag& diagnostics) {
     const Artifacts artifacts = artifactsFor(source_path);
     int removed = 0;
-    for (const std::string& path : {artifacts.ir, artifacts.executable,
+    for (const std::string& path : {artifacts.ir, artifacts.ir + ".err", artifacts.executable,
                                     artifacts.executable + ".o"}) {
         std::error_code error;
         if (!std::filesystem::exists(path, error)) {

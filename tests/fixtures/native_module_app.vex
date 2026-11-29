@@ -1,0 +1,6 @@
+$Module native_math
+
+[FN:main]
+native_math[floor_value[]]
+native_math[floor_of[x[flt=3.7]]]
+[/FN:main]

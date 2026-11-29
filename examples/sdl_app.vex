@@ -1,0 +1,9 @@
+$Module SDL
+
+[FN:main]
+SDL[init[]]
+SDL[create_window[]]
+SDL[wait[ms[int=16]]]
+SDL[destroy[]]
+SDL[quit[]]
+[/FN:main]

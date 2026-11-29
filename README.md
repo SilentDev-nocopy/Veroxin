@@ -13,8 +13,12 @@ parser, AST, semantic analysis and LLVM code generation with tests. `veroxin che
 type-checks `.vex` files; `veroxin build` emits LLVM IR into `build/`, links it with `clang`
 and produces a runnable executable; `veroxin clean` removes those artifacts.
 
-Phase 5 is in progress: `$Include` and `$Module` are resolved before semantic analysis, with
-cycle detection and `<MODULE>` export filtering. Native declarations and SDL3 bindings are next.
+Phase 5 is complete: `$Include` and `$Module` are resolved before semantic analysis, with
+cycle detection and `<MODULE>` export filtering. Module functions are called as
+`module_name[function_name[parameter[type=value]]]`. A module may own a `native.vexcfg`
+metadata file that describes C symbols, ABI types and libraries; the compiler generates the
+`extern` declarations and links only the libraries of loaded modules. Veroxin programs
+contain no C code or linker directives. A working SDL3 example is in `examples/sdl_app.vex`.
 
 LLVM 23 and a `clang` executable on `PATH` are required to build the compiler and to link
 Veroxin programs.
@@ -35,6 +39,8 @@ build/veroxin --help
 build/veroxin check examples/hello.vex
 build/veroxin build examples/hello.vex
 ./build/hello
+build/veroxin build examples/sdl_app.vex
+SDL_VIDEODRIVER=dummy ./build/sdl_app
 build/veroxin clean examples/hello.vex
 ```
 

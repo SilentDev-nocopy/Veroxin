@@ -113,6 +113,7 @@ public:
         For,
         Function,
         Directive,
+        ModuleCall,
     };
     virtual ~Stmt() = default;
     Kind kind() const { return kind_; }
@@ -211,6 +212,34 @@ public:
 private:
     std::string name_;
     std::vector<ExprPtr> args_;
+};
+
+struct TypedArgument {
+    std::string name;
+    std::string type_name;
+    TypeKind type = TypeKind::Invalid;
+    ExprPtr value;
+    Location location;
+};
+
+class ModuleCallStmt : public Stmt {
+public:
+    ModuleCallStmt(std::string module, std::string function, std::vector<TypedArgument> arguments,
+                   Location location)
+        : Stmt(Kind::ModuleCall, std::move(location)),
+          module_(std::move(module)),
+          function_(std::move(function)),
+          arguments_(std::move(arguments)) {}
+
+    const std::string& module() const { return module_; }
+    const std::string& function() const { return function_; }
+    const std::vector<TypedArgument>& arguments() const { return arguments_; }
+    void dump(std::ostream& out, int indent) const override;
+
+private:
+    std::string module_;
+    std::string function_;
+    std::vector<TypedArgument> arguments_;
 };
 
 class FreeStmt : public Stmt {
@@ -317,6 +346,18 @@ public:
     const std::vector<StmtPtr>& body() const { return body_; }
     bool localsOnly() const { return locals_only_; }
     void setLocalsOnly(bool locals_only) { locals_only_ = locals_only; }
+    bool isNative() const { return is_native_; }
+    void setNative(bool is_native) { is_native_ = is_native; }
+    const std::string& nativeSymbol() const { return native_symbol_; }
+    void setNativeSymbol(std::string symbol) { native_symbol_ = std::move(symbol); }
+    const std::string& resultGlobal() const { return result_global_; }
+    void setResultGlobal(std::string name) { result_global_ = std::move(name); }
+    const std::string& originModule() const { return origin_module_; }
+    void setOriginModule(std::string name) { origin_module_ = std::move(name); }
+    const std::vector<std::string>& nativeParamAbis() const { return native_param_abis_; }
+    void setNativeParamAbis(std::vector<std::string> abis) { native_param_abis_ = std::move(abis); }
+    const std::string& nativeResultAbi() const { return native_result_abi_; }
+    void setNativeResultAbi(std::string abi) { native_result_abi_ = std::move(abi); }
     void dump(std::ostream& out, int indent) const override;
 
 private:
@@ -325,6 +366,12 @@ private:
     std::vector<StmtPtr> params_;
     std::vector<StmtPtr> body_;
     bool locals_only_ = false;
+    bool is_native_ = false;
+    std::string native_symbol_;
+    std::string result_global_;
+    std::string origin_module_;
+    std::vector<std::string> native_param_abis_;
+    std::string native_result_abi_;
 };
 
 class DirectiveStmt : public Stmt {

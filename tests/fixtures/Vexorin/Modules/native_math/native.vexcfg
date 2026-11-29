@@ -1,0 +1,5 @@
+# Native dependency description for the native_math module.
+# This file is module metadata, not Veroxin source code.
+library m
+
+native vx_floor = floor(x:flt) -> floor_result:flt

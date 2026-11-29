@@ -1,0 +1,10 @@
+<MODULE>
+$Global [FN:floor_value]
+vx_floor[{2.9}]
+psh:(floor_result[value])
+[/FN:floor_value]
+
+$Global [FN:floor_of, [x:flt=0.0]]
+vx_floor[{x[value]}]
+psh:(floor_result[value])
+[/FN:floor_of]

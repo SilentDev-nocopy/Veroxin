@@ -317,6 +317,36 @@ private:
             return;
         }
         take();
+        if (at(TokenKind::Identifier) && peek(1).kind == TokenKind::LBracket) {
+            const Token function = take();
+            take();  // '[' of the function call
+            std::vector<ast::TypedArgument> arguments;
+            if (!at(TokenKind::RBracket)) {
+                while (true) {
+                    const Token argument = expect(TokenKind::Identifier, "argument name");
+                    expect(TokenKind::LBracket, "'[' after argument name");
+                    const Token type_token = current();
+                    const std::string type_name = expectTypeName();
+                    expect(TokenKind::Eq, "'=' in typed argument");
+                    ast::ExprPtr value = parseExpression(0);
+                    expect(TokenKind::RBracket, "']' after typed argument");
+                    arguments.push_back(ast::TypedArgument{argument.text, type_name,
+                                                           typeKind(type_token.kind),
+                                                           std::move(value), argument.location});
+                    if (accept(TokenKind::Comma)) {
+                        continue;
+                    }
+                    if (!at(TokenKind::Identifier) || peek(1).kind != TokenKind::LBracket) {
+                        break;
+                    }
+                }
+            }
+            expect(TokenKind::RBracket, "']' after module function call");
+            expect(TokenKind::RBracket, "']' after module call");
+            out.push_back(std::make_unique<ast::ModuleCallStmt>(
+                name.text, function.text, std::move(arguments), name.location));
+            return;
+        }
         if (accept(TokenKind::Free)) {
             expect(TokenKind::RBracket, "']'");
             out.push_back(std::make_unique<ast::FreeStmt>(name.text, name.location));

@@ -114,6 +114,17 @@ void CallStmt::dump(std::ostream& out, int indent) const {
     }
 }
 
+void ModuleCallStmt::dump(std::ostream& out, int indent) const {
+    pad(out, indent);
+    out << "ModuleCall " << module_ << '.' << function_ << ' ' << arguments_.size() << ' '
+        << loc(location()) << '\n';
+    for (const TypedArgument& argument : arguments_) {
+        pad(out, indent + 1);
+        out << "Arg " << argument.name << ' ' << argument.type_name << '\n';
+        argument.value->dump(out, indent + 2);
+    }
+}
+
 void FreeStmt::dump(std::ostream& out, int indent) const {
     pad(out, indent);
     out << "Free " << name_ << ' ' << loc(location()) << '\n';
@@ -169,8 +180,10 @@ void ForStmt::dump(std::ostream& out, int indent) const {
 void FunctionStmt::dump(std::ostream& out, int indent) const {
     pad(out, indent);
     out << "Function " << name_ << ' ' << visibilityName(visibility_) << " params="
-        << params_.size() << (locals_only_ ? " locals-only" : "") << ' ' << loc(location())
-        << '\n';
+        << params_.size() << (locals_only_ ? " locals-only" : "")
+        << (is_native_ ? " native=" + native_symbol_ : "")
+        << (!origin_module_.empty() ? " module=" + origin_module_ : "") << ' '
+        << loc(location()) << '\n';
     if (!params_.empty()) {
         pad(out, indent + 1);
         out << "params\n";

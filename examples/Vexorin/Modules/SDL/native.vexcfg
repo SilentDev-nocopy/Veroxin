@@ -1,0 +1,13 @@
+# SDL3 module metadata. This is not Veroxin source code.
+library SDL3
+
+# Veroxin type : C ABI type. The ABI part may be omitted when the default matches
+# (int=i32, flt=f64, bool=bool, str=ptr, mod=ptr).
+native vx_sdl_init = SDL_Init(flags:int:u32) -> sdl_ok:bool:bool
+native vx_sdl_window = SDL_CreateWindow(title:str:ptr, width:int:i32, height:int:i32, flags:int:u64) -> sdl_window:mod:ptr
+native vx_sdl_delay = SDL_Delay(ms:int:u32)
+native vx_sdl_destroy = SDL_DestroyWindow(window:mod:ptr)
+native vx_sdl_quit = SDL_Quit()
+
+# Reserved for future struct/record support; parsed but not lowered yet.
+# type SDL_Rect size 16 {x:int, y:int, w:int, h:int}

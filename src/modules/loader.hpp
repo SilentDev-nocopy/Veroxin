@@ -14,6 +14,7 @@ struct LoadResult {
     std::unique_ptr<ast::Program> program;
     diag::DiagnosticBag diagnostics;
     std::vector<std::string> loaded_modules;
+    std::vector<std::string> native_libraries;
 };
 
 // Parses a single source and resolves all $Include / $Module directives before semantic

@@ -29,8 +29,11 @@ struct VariableInfo {
 
 struct FunctionInfo {
     std::vector<TypeKind> parameter_types;
+    std::vector<std::string> parameter_names;
     std::vector<bool> has_default;
     Visibility visibility = Visibility::None;
+    bool is_native = false;
+    std::string origin_module;
     diag::Location location;
 };
 
@@ -112,24 +115,43 @@ private:
                 continue;
             }
             if (const auto* function = dynamic_cast<const ast::FunctionStmt*>(statement.get())) {
-                if (function->localsOnly()) {
-                    continue;
-                }
-                if (functions_.find(function->name()) != functions_.end()) {
-                    error("ESEM002", "duplicate function '" + function->name() + "'",
-                          function->location());
+                if (function->localsOnly() && !function->isNative()) {
                     continue;
                 }
                 FunctionInfo info;
                 info.visibility = function->visibility();
                 info.location = function->location();
+                info.is_native = function->isNative();
+                info.origin_module = function->originModule();
                 for (const ast::StmtPtr& parameter : function->params()) {
                     const auto* decl = dynamic_cast<const ast::DeclStmt*>(parameter.get());
                     if (decl == nullptr) {
                         continue;
                     }
                     info.parameter_types.push_back(decl->type());
+                    info.parameter_names.push_back(decl->name());
                     info.has_default.push_back(decl->initializer() != nullptr);
+                }
+                if (function->isNative()) {
+                    if (functions_.find(function->name()) != functions_.end()) {
+                        error("ESEM002", "duplicate native function '" + function->name() + "'",
+                              function->location());
+                        continue;
+                    }
+                    functions_.emplace(function->name(), std::move(info));
+                    continue;
+                }
+                if (!function->originModule().empty()) {
+                    if (function->visibility() == Visibility::Global) {
+                        module_functions_[function->originModule()].emplace(function->name(),
+                                                                             std::move(info));
+                    }
+                    continue;
+                }
+                if (functions_.find(function->name()) != functions_.end()) {
+                    error("ESEM002", "duplicate function '" + function->name() + "'",
+                          function->location());
+                    continue;
                 }
                 functions_.emplace(function->name(), std::move(info));
                 continue;
@@ -173,6 +195,9 @@ private:
                 return;
             case Stmt::Kind::Call:
                 checkCall(static_cast<const ast::CallStmt&>(statement));
+                return;
+            case Stmt::Kind::ModuleCall:
+                checkModuleCall(static_cast<const ast::ModuleCallStmt&>(statement));
                 return;
             case Stmt::Kind::Free:
                 checkFree(static_cast<const ast::FreeStmt&>(statement));
@@ -435,6 +460,11 @@ private:
             return;
         }
         const FunctionInfo& info = function->second;
+        if (info.is_native && info.origin_module != current_module_) {
+            error("ESEM017", "native helper '" + statement.name() +
+                                 "' is private to module '" + info.origin_module + "'",
+                  statement.location());
+        }
         if (statement.args().size() > info.parameter_types.size()) {
             error("ESEM010", "too many arguments in call to '" + statement.name() + "'",
                   statement.location());
@@ -454,6 +484,66 @@ private:
             if (!info.has_default[i]) {
                 error("ESEM010", "missing argument " + std::to_string(i + 1) + " in call to '" +
                                      statement.name() + "'",
+                      statement.location());
+            }
+        }
+    }
+
+    void checkModuleCall(const ast::ModuleCallStmt& statement) {
+        if (std::find(modules_.begin(), modules_.end(), statement.module()) == modules_.end()) {
+            error("ESEM018", "unknown module '" + statement.module() + "'", statement.location());
+            return;
+        }
+        const auto module = module_functions_.find(statement.module());
+        if (module == module_functions_.end()) {
+            error("ESEM019", "module '" + statement.module() + "' exports no functions",
+                  statement.location());
+            return;
+        }
+        const auto function = module->second.find(statement.function());
+        if (function == module->second.end()) {
+            error("ESEM019", "unknown function '" + statement.function() + "' in module '" +
+                                 statement.module() + "'",
+                  statement.location());
+            return;
+        }
+        const FunctionInfo& info = function->second;
+        std::vector<bool> provided(info.parameter_names.size(), false);
+        for (const ast::TypedArgument& argument : statement.arguments()) {
+            const auto parameter = std::find(info.parameter_names.begin(),
+                                             info.parameter_names.end(), argument.name);
+            if (parameter == info.parameter_names.end()) {
+                error("ESEM019", "unknown parameter '" + argument.name + "' in module function '" +
+                                     statement.function() + "'",
+                      argument.location);
+                continue;
+            }
+            const std::size_t index =
+                static_cast<std::size_t>(parameter - info.parameter_names.begin());
+            if (provided[index]) {
+                error("ESEM019", "duplicate parameter '" + argument.name + "' in module function '" +
+                                     statement.function() + "'",
+                      argument.location);
+                continue;
+            }
+            provided[index] = true;
+            const ExprInfo value = checkExpression(*argument.value);
+            if (argument.type != TypeKind::Invalid && value.type != TypeKind::Invalid &&
+                argument.type != value.type) {
+                error("ESEM019", "type annotation does not match value of parameter '" +
+                                     argument.name + "'",
+                      argument.location);
+            }
+            if (value.type != TypeKind::Invalid &&
+                !convertible(value.type, info.parameter_types[index])) {
+                error("ESEM019", "parameter '" + argument.name + "' has the wrong type",
+                      argument.location);
+            }
+        }
+        for (std::size_t index = 0; index < provided.size(); ++index) {
+            if (!provided[index] && !info.has_default[index]) {
+                error("ESEM019", "missing parameter '" + info.parameter_names[index] + "' in '" +
+                                     statement.function() + "'",
                       statement.location());
             }
         }
@@ -521,11 +611,16 @@ private:
     }
 
     void checkFunction(const ast::FunctionStmt& statement) {
+        if (statement.isNative()) {
+            return;
+        }
         Scope* previous_scope = current_scope_;
         const std::string previous_function = current_function_;
+        const std::string previous_module = current_module_;
         const bool previous_local = in_local_function_;
 
         current_function_ = statement.name();
+        current_module_ = statement.originModule();
         Scope& scope = function_scopes_[current_function_];
         current_scope_ = &scope;
         in_local_function_ = statement.visibility() == Visibility::Local;
@@ -544,6 +639,7 @@ private:
         }
         current_scope_ = previous_scope;
         current_function_ = previous_function;
+        current_module_ = previous_module;
         in_local_function_ = previous_local;
     }
 
@@ -586,9 +682,11 @@ private:
     Scope globals_;
     std::map<std::string, Scope> function_scopes_;
     std::unordered_map<std::string, FunctionInfo> functions_;
+    std::map<std::string, std::map<std::string, FunctionInfo>> module_functions_;
     std::vector<std::string> modules_;
     Scope* current_scope_ = nullptr;
     std::string current_function_;
+    std::string current_module_;
     bool in_local_function_ = false;
     int loop_depth_ = 0;
 };

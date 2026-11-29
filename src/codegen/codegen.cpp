@@ -1,7 +1,10 @@
 #include "codegen/codegen.hpp"
 
+#include "ast/native_abi.hpp"
+
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/DerivedTypes.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/IRBuilder.h>
@@ -20,6 +23,7 @@
 namespace vx::codegen {
 namespace {
 
+using ast::AbiKind;
 using ast::Expr;
 using ast::ExprPtr;
 using ast::Stmt;
@@ -42,6 +46,11 @@ struct FunctionInfo {
     llvm::Function* function = nullptr;
     std::vector<const ast::DeclStmt*> params;
     bool is_main = false;
+    bool is_native = false;
+    std::string result_global;
+    std::string origin_module;
+    std::vector<ast::AbiKind> param_abis;
+    ast::AbiKind result_abi = ast::AbiKind::Void;
 };
 
 struct LoopInfo {
@@ -124,6 +133,103 @@ private:
         return ptrType();
     }
 
+    llvm::Type* llvmAbiType(AbiKind abi) {
+        switch (abi) {
+            case AbiKind::Void: return voidType();
+            case AbiKind::Bool: return boolType();
+            case AbiKind::I8:
+            case AbiKind::U8: return llvm::Type::getInt8Ty(context_);
+            case AbiKind::I16:
+            case AbiKind::U16: return llvm::Type::getInt16Ty(context_);
+            case AbiKind::I32:
+            case AbiKind::U32: return intType();
+            case AbiKind::I64:
+            case AbiKind::U64: return llvm::Type::getInt64Ty(context_);
+            case AbiKind::F32: return llvm::Type::getFloatTy(context_);
+            case AbiKind::F64: return doubleType();
+            case AbiKind::Ptr: return ptrType();
+            case AbiKind::Invalid: return ptrType();
+        }
+        return ptrType();
+    }
+
+    static bool isSignedAbi(AbiKind abi) {
+        return abi == AbiKind::I8 || abi == AbiKind::I16 || abi == AbiKind::I32 ||
+               abi == AbiKind::I64;
+    }
+
+    llvm::Value* coerceToAbi(const Value& value, AbiKind abi) {
+        if (value.ir == nullptr || value.type_descriptor) {
+            return value.ir;
+        }
+        llvm::Type* target = llvmAbiType(abi);
+        llvm::Type* source = value.ir->getType();
+        if (source == target) {
+            return value.ir;
+        }
+        if (abi == AbiKind::Bool && source->isIntegerTy()) {
+            if (source->isIntegerTy(1)) {
+                return value.ir;
+            }
+            return builder_.CreateICmpNE(value.ir, llvm::ConstantInt::get(source, 0));
+        }
+        if (target->isIntegerTy() && source->isIntegerTy()) {
+            const auto* from = llvm::cast<llvm::IntegerType>(source);
+            const auto* to = llvm::cast<llvm::IntegerType>(target);
+            if (from->getBitWidth() < to->getBitWidth()) {
+                return isSignedAbi(abi) ? builder_.CreateSExt(value.ir, target)
+                                        : builder_.CreateZExt(value.ir, target);
+            }
+            if (from->getBitWidth() > to->getBitWidth()) {
+                return builder_.CreateTrunc(value.ir, target);
+            }
+            return value.ir;
+        }
+        if (abi == AbiKind::F32 && source->isDoubleTy()) {
+            return builder_.CreateFPTrunc(value.ir, target);
+        }
+        if (abi == AbiKind::F64 && source->isFloatTy()) {
+            return builder_.CreateFPExt(value.ir, target);
+        }
+        if (abi == AbiKind::F64 && source->isIntegerTy()) {
+            return builder_.CreateSIToFP(value.ir, target);
+        }
+        return value.ir;
+    }
+
+    llvm::Value* coerceFromAbi(llvm::Value* value, AbiKind abi, TypeKind target_type) {
+        if (value == nullptr) {
+            return nullptr;
+        }
+        llvm::Type* target = llvmType(target_type);
+        llvm::Type* source = value->getType();
+        if (source == target) {
+            return value;
+        }
+        if (target->isIntegerTy(1) && source->isIntegerTy()) {
+            return builder_.CreateICmpNE(value, llvm::ConstantInt::get(source, 0));
+        }
+        if (target->isIntegerTy() && source->isIntegerTy()) {
+            const auto* from = llvm::cast<llvm::IntegerType>(source);
+            const auto* to = llvm::cast<llvm::IntegerType>(target);
+            if (from->getBitWidth() > to->getBitWidth()) {
+                return builder_.CreateTrunc(value, target);
+            }
+            if (from->getBitWidth() < to->getBitWidth()) {
+                return isSignedAbi(abi) ? builder_.CreateSExt(value, target)
+                                        : builder_.CreateZExt(value, target);
+            }
+            return value;
+        }
+        if (target->isDoubleTy() && source->isFloatTy()) {
+            return builder_.CreateFPExt(value, target);
+        }
+        if (target->isDoubleTy() && source->isIntegerTy()) {
+            return builder_.CreateSIToFP(value, target);
+        }
+        return value;
+    }
+
     void error(const char* code, const std::string& message, const diag::Location& location) {
         diagnostics_.error(code, message, location);
     }
@@ -149,29 +255,64 @@ private:
         }
     }
 
+    std::string functionKey(const ast::FunctionStmt& function) const {
+        if (function.isNative() || function.originModule().empty()) {
+            return function.name();
+        }
+        return function.originModule() + "_" + function.name();
+    }
+
     void declareFunctions() {
         for (const StmtPtr& statement : program_.statements()) {
             const auto* function = dynamic_cast<const ast::FunctionStmt*>(statement.get());
-            if (function == nullptr || function->localsOnly()) {
+            if (function == nullptr || (function->localsOnly() && !function->isNative())) {
                 continue;
             }
-            const bool is_main = function->name() == "main";
+            const bool is_main =
+                function->name() == "main" && function->originModule().empty();
             std::vector<llvm::Type*> parameter_types;
             FunctionInfo info;
+            std::size_t param_index = 0;
             for (const StmtPtr& parameter : function->params()) {
                 const auto* declaration = dynamic_cast<const ast::DeclStmt*>(parameter.get());
                 if (declaration == nullptr) {
                     continue;
                 }
-                parameter_types.push_back(llvmType(declaration->type()));
+                AbiKind abi = ast::AbiKind::Invalid;
+                if (function->isNative() &&
+                    param_index < function->nativeParamAbis().size()) {
+                    abi = ast::abiFromName(function->nativeParamAbis()[param_index]);
+                }
+                if (abi == ast::AbiKind::Invalid) {
+                    abi = ast::defaultAbi(declaration->type());
+                }
+                info.param_abis.push_back(abi);
+                parameter_types.push_back(function->isNative() ? llvmAbiType(abi)
+                                                               : llvmType(declaration->type()));
                 info.params.push_back(declaration);
+                ++param_index;
             }
-            llvm::FunctionType* type = is_main ? llvm::FunctionType::get(intType(), {}, false)
-                                               : llvm::FunctionType::get(voidType(),
-                                                                         parameter_types, false);
-            auto* llvm_function =
-                llvm::Function::Create(type, llvm::GlobalValue::ExternalLinkage,
-                                       is_main ? "main" : function->name(), module_);
+            AbiKind result_abi = ast::AbiKind::Void;
+            llvm::Type* result_type = is_main ? intType() : voidType();
+            if (function->isNative() && !function->resultGlobal().empty()) {
+                result_abi = ast::abiFromName(function->nativeResultAbi());
+                TypeKind result_type_kind = TypeKind::Invalid;
+                auto global = globals_.find(function->resultGlobal());
+                if (global != globals_.end()) {
+                    result_type_kind = global->second.type;
+                }
+                if (result_abi == ast::AbiKind::Invalid || result_abi == ast::AbiKind::Void) {
+                    result_abi = ast::defaultAbi(result_type_kind);
+                }
+                result_type = llvmAbiType(result_abi);
+            }
+            llvm::FunctionType* type =
+                llvm::FunctionType::get(result_type, parameter_types, false);
+            const std::string name = function->isNative()
+                                         ? function->nativeSymbol()
+                                         : (is_main ? "main" : functionKey(*function));
+            auto* llvm_function = llvm::Function::Create(
+                type, llvm::GlobalValue::ExternalLinkage, name, module_);
             std::size_t index = 0;
             for (llvm::Argument& argument : llvm_function->args()) {
                 if (index < info.params.size()) {
@@ -181,7 +322,14 @@ private:
             }
             info.function = llvm_function;
             info.is_main = is_main;
-            functions_.emplace(function->name(), std::move(info));
+            info.is_native = function->isNative();
+            info.result_global = function->resultGlobal();
+            info.origin_module = function->originModule();
+            info.result_abi = result_abi;
+            if (!info.origin_module.empty() && !info.is_native) {
+                module_functions_[info.origin_module][function->name()] = info;
+            }
+            functions_.emplace(functionKey(*function), std::move(info));
             has_main_ = has_main_ || is_main;
         }
     }
@@ -427,6 +575,9 @@ private:
             case Stmt::Kind::Call:
                 generateCall(static_cast<const ast::CallStmt&>(statement));
                 return;
+            case Stmt::Kind::ModuleCall:
+                generateModuleCall(static_cast<const ast::ModuleCallStmt&>(statement));
+                return;
             case Stmt::Kind::Simple:
                 generateSimple(static_cast<const ast::SimpleStmt&>(statement));
                 return;
@@ -548,27 +699,81 @@ private:
         const FunctionInfo& info = function->second;
         std::vector<llvm::Value*> arguments;
         for (std::size_t i = 0; i < info.params.size(); ++i) {
-            llvm::Value* value = nullptr;
+            Value argument;
             if (i < call.args().size()) {
-                Value argument = generateExpr(*call.args()[i]);
-                value = argument.ir;
+                argument = generateExpr(*call.args()[i]);
                 if (argument.type_descriptor) {
                     Variable* origin = findVariable(argument.source_name);
                     if (origin != nullptr) {
-                        value = builder_.CreateLoad(llvmType(origin->type), origin->storage);
-                        value = coerce(value, origin->type, info.params[i]->type());
+                        argument.ir = builder_.CreateLoad(llvmType(origin->type), origin->storage);
+                        argument.type = origin->type;
+                        argument.type_descriptor = false;
                     }
-                } else {
-                    value = coerce(value, argument.type, info.params[i]->type());
                 }
             } else if (info.params[i]->initializer() != nullptr) {
-                Value fallback = generateExpr(*info.params[i]->initializer());
-                value = coerce(fallback.ir, fallback.type, info.params[i]->type());
+                argument = generateExpr(*info.params[i]->initializer());
+            }
+            llvm::Value* value = nullptr;
+            if (argument.ir != nullptr && !argument.type_descriptor) {
+                value = info.is_native && i < info.param_abis.size()
+                            ? coerceToAbi(argument, info.param_abis[i])
+                            : coerce(argument.ir, argument.type, info.params[i]->type());
             }
             if (value != nullptr) {
                 arguments.push_back(value);
             }
         }
+        llvm::CallInst* call_result = builder_.CreateCall(info.function, arguments);
+        if (info.is_native && !info.result_global.empty()) {
+            Variable* destination = findVariable(info.result_global);
+            if (destination != nullptr) {
+                llvm::Value* stored =
+                    coerceFromAbi(call_result, info.result_abi, destination->type);
+                builder_.CreateStore(stored, destination->storage);
+            }
+        }
+    }
+
+    void generateModuleCall(const ast::ModuleCallStmt& call) {
+        const auto module = module_functions_.find(call.module());
+        if (module == module_functions_.end()) {
+            error("EBLD005", "unknown module '" + call.module() + "' during code generation",
+                  call.location());
+            return;
+        }
+        const auto function = module->second.find(call.function());
+        if (function == module->second.end()) {
+            error("EBLD005", "unknown module function '" + call.function() +
+                                 "' during code generation",
+                  call.location());
+            return;
+        }
+        const FunctionInfo& info = function->second;
+        std::vector<llvm::Value*> arguments;
+        std::vector<bool> provided(info.params.size(), false);
+        for (std::size_t index = 0; index < info.params.size(); ++index) {
+            llvm::Value* value = nullptr;
+            const ast::DeclStmt* parameter = info.params[index];
+            for (const ast::TypedArgument& argument : call.arguments()) {
+                if (argument.name != parameter->name()) {
+                    continue;
+                }
+                provided[index] = true;
+                Value generated = generateExpr(*argument.value);
+                const TypeKind source =
+                    argument.type == TypeKind::Invalid ? generated.type : argument.type;
+                value = coerce(generated.ir, source, parameter->type());
+                break;
+            }
+            if (value == nullptr && parameter->initializer() != nullptr) {
+                Value fallback = generateExpr(*parameter->initializer());
+                value = coerce(fallback.ir, fallback.type, parameter->type());
+            }
+            if (value != nullptr) {
+                arguments.push_back(value);
+            }
+        }
+        (void)provided;
         builder_.CreateCall(info.function, arguments);
     }
 
@@ -682,7 +887,10 @@ private:
     }
 
     void generateFunction(const ast::FunctionStmt& function) {
-        auto found = functions_.find(function.name());
+        if (function.isNative()) {
+            return;
+        }
+        auto found = functions_.find(functionKey(function));
         if (found == functions_.end()) {
             return;
         }
@@ -732,6 +940,7 @@ private:
     std::unordered_map<std::string, Variable> globals_;
     std::unordered_map<std::string, Variable> locals_;
     std::unordered_map<std::string, FunctionInfo> functions_;
+    std::unordered_map<std::string, std::unordered_map<std::string, FunctionInfo>> module_functions_;
     std::vector<LoopInfo> loops_;
     llvm::Function* current_function_ = nullptr;
     diag::DiagnosticBag diagnostics_;

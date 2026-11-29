@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "frontend/frontend.hpp"
+#include "modules/native.hpp"
 
 namespace vx::modules {
 namespace {
@@ -41,11 +42,31 @@ bool isExported(const vx::ast::Stmt& statement) {
     return false;
 }
 
+vx::ast::ExprPtr nullInitializer(vx::ast::TypeKind type, const std::string& module,
+                                 const vx::diag::Location& location) {
+    using vx::ast::LiteralExpr;
+    switch (type) {
+        case vx::ast::TypeKind::Int:
+            return std::make_unique<LiteralExpr>(type, "0", location);
+        case vx::ast::TypeKind::Flt:
+            return std::make_unique<LiteralExpr>(type, "0.0", location);
+        case vx::ast::TypeKind::Bool:
+            return std::make_unique<LiteralExpr>(type, "false", location);
+        case vx::ast::TypeKind::Str:
+            return std::make_unique<LiteralExpr>(type, "", location);
+        case vx::ast::TypeKind::Mod:
+            return std::make_unique<LiteralExpr>(type, module, location);
+        case vx::ast::TypeKind::Invalid:
+            return nullptr;
+    }
+    return nullptr;
+}
+
 class Loader {
 public:
     bool loadSource(const std::string& source, const std::string& filename,
                     const fs::path& base_directory, std::vector<vx::ast::StmtPtr>& out,
-                    bool module_context, bool is_entry) {
+                    bool module_context, bool is_entry, const std::string& origin_module = "") {
         vx::frontend::FrontendResult parsed = vx::frontend::analyze(source, filename);
         merge(diagnostics_, parsed.diagnostics);
         if (parsed.diagnostics.hasErrors() || !parsed.program) {
@@ -61,10 +82,56 @@ public:
         }
 
         const fs::path origin = base_directory.empty() ? fs::path(filename) : base_directory;
+        if (module_context && parsed.program->isModule() && !origin_module.empty()) {
+            const NativeManifest manifest = parseNativeManifest(origin / "native.vexcfg");
+            merge(diagnostics_, manifest.diagnostics);
+            for (const std::string& library : manifest.libraries) {
+                if (std::find(libraries_.begin(), libraries_.end(), library) == libraries_.end()) {
+                    libraries_.push_back(library);
+                }
+            }
+            for (const NativeFunction& native : manifest.functions) {
+                std::vector<vx::ast::StmtPtr> parameters;
+                std::vector<std::string> parameter_abis;
+                for (const auto& parameter : native.parameters) {
+                    const std::string name =
+                        parameter.name.empty() ? "arg" : parameter.name;
+                    parameters.push_back(std::make_unique<vx::ast::DeclStmt>(
+                        name, parameter.type_name, parameter.type, nullptr, false, false, false,
+                        native.location));
+                    parameter_abis.push_back(vx::ast::abiName(parameter.abi));
+                }
+                auto function = std::make_unique<vx::ast::FunctionStmt>(
+                    native.name, vx::ast::Visibility::Local, std::move(parameters),
+                    std::vector<vx::ast::StmtPtr>{}, native.location);
+                function->setNative(true);
+                function->setNativeSymbol(native.symbol);
+                function->setResultGlobal(native.result_global);
+                function->setOriginModule(origin_module);
+                function->setNativeParamAbis(std::move(parameter_abis));
+                function->setNativeResultAbi(vx::ast::abiName(native.result_abi));
+                out.push_back(std::move(function));
+                if (!native.result_global.empty()) {
+                    out.push_back(std::make_unique<vx::ast::DeclStmt>(
+                        native.result_global,
+                        native.result_type == vx::ast::TypeKind::Int ? "int"
+                        : native.result_type == vx::ast::TypeKind::Flt ? "flt"
+                        : native.result_type == vx::ast::TypeKind::Bool ? "bool"
+                        : native.result_type == vx::ast::TypeKind::Str ? "str"
+                                                                       : "mod",
+                        native.result_type,
+                        nullInitializer(native.result_type, origin_module, native.location), false,
+                        false, false, native.location));
+                }
+            }
+        }
         for (vx::ast::StmtPtr& statement : parsed.program->editableStatements()) {
             auto* directive = dynamic_cast<vx::ast::DirectiveStmt*>(statement.get());
             if (directive == nullptr) {
                 if (!module_context || isExported(*statement)) {
+                    if (auto* function = dynamic_cast<vx::ast::FunctionStmt*>(statement.get())) {
+                        function->setOriginModule(origin_module);
+                    }
                     out.push_back(std::move(statement));
                 }
                 continue;
@@ -93,7 +160,7 @@ public:
                             diagnostics_.error("EMOD003", "module not found: " + name,
                                                directive->location());
                         } else if (!loadFile(resolved, out, true, "EMOD005",
-                                             directive->location())) {
+                                             directive->location(), false, name)) {
                             continue;
                         }
                     }
@@ -113,7 +180,7 @@ public:
 
     bool loadFile(const fs::path& path, std::vector<vx::ast::StmtPtr>& out, bool module_context,
                   const char* read_error, const std::optional<vx::diag::Location>& location,
-                  bool is_entry = false) {
+                  bool is_entry = false, const std::string& origin_module = "") {
         const fs::path canonical = normalized(path);
         const std::string id = keyFor(canonical);
         if (std::find(stack_.begin(), stack_.end(), id) != stack_.end()) {
@@ -133,7 +200,7 @@ public:
 
         stack_.push_back(id);
         const bool ok = loadSource(buffer.str(), canonical.string(), canonical.parent_path(), out,
-                                   module_context, is_entry);
+                                   module_context, is_entry, origin_module);
         stack_.pop_back();
         if (ok) {
             loaded_.insert(id);
@@ -143,6 +210,7 @@ public:
 
     vx::diag::DiagnosticBag& diagnostics() { return diagnostics_; }
     const std::vector<std::string>& modules() const { return modules_; }
+    const std::vector<std::string>& libraries() const { return libraries_; }
 
 private:
     static std::vector<fs::path> searchRoots(const fs::path& origin) {
@@ -211,6 +279,7 @@ private:
     std::set<std::string> loaded_;
     std::vector<std::string> stack_;
     std::vector<std::string> modules_;
+    std::vector<std::string> libraries_;
 };
 
 }  // namespace
@@ -223,6 +292,7 @@ LoadResult load(const std::string& source, const std::string& filename,
     loader.loadSource(source, filename, base_directory, statements, false, true);
     result.diagnostics = std::move(loader.diagnostics());
     result.loaded_modules = std::move(loader.modules());
+    result.native_libraries = std::move(loader.libraries());
     auto program = std::make_unique<vx::ast::Program>();
     program->setStatements(std::move(statements));
     result.program = std::move(program);
@@ -236,6 +306,7 @@ LoadResult loadFile(const fs::path& path) {
     loader.loadFile(path, statements, false, "ECLI010", std::nullopt, true);
     result.diagnostics = std::move(loader.diagnostics());
     result.loaded_modules = std::move(loader.modules());
+    result.native_libraries = std::move(loader.libraries());
     auto program = std::make_unique<vx::ast::Program>();
     program->setStatements(std::move(statements));
     result.program = std::move(program);

@@ -84,7 +84,8 @@ int main(int argc, char* argv[]) {
             }
             trace(options.verbose, "building executable");
             vx::build::BuildResult build =
-                vx::build::build(*loaded.program, path, options.target, options.verbose);
+                vx::build::build(*loaded.program, path, options.target, options.verbose,
+                                 loaded.native_libraries);
             if (build.diagnostics.hasErrors()) {
                 std::cerr << build.diagnostics.render();
                 return 1;

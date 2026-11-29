@@ -1,0 +1,5 @@
+$Module native_math
+
+[FN:main]
+vx_floor[{2.9}]
+[/FN:main]

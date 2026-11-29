@@ -170,9 +170,24 @@ declarations and `@value` edits, never as an expression operator.
 - `$Module name` loads a built-in or external module from `Vexorin/Modules/<name>`.
   Several modules may be bundled.
 - A module written in Veroxin starts with the `<MODULE>` directive and exports only
-  `$Global` declarations.
+  `$Global` declarations and functions.
 - `[m:mod=$Module:name]` stores a module handle in a `mod` variable; the colon after
   `$Module` is required.
+- Exported functions are called through the module name:
+
+  ```
+  module_name[function_name[parameter[type=value], ...]]
+  ```
+
+  Parameters are named and typed at the call site; several parameters may be separated by
+  a comma or by whitespace. A parameter without a default in the module function is required.
+
+  ```
+  $Module SDL
+  SDL[init[]]
+  SDL[wait[ms[int=16]]]
+  ```
+
 - `$Include` paths are resolved relative to the including file first, then from the working
   directory. Each file is loaded once; a direct or indirect cycle is an error (`EMOD002`).
 - `$Module name` searches `Vexorin/Modules/<name>/main.vex` and `Vexorin/Modules/<name>.vex`
@@ -180,7 +195,38 @@ declarations and `@value` edits, never as an expression operator.
 - A `<MODULE>` file contributes only its `$Global` declarations and functions; other
   top-level statements are not exported. A `<MODULE>` file cannot be the entry point.
 - Loader diagnostics: `EMOD001` missing include, `EMOD002` cycle, `EMOD003` missing module,
-  `EMOD004` module used as entry point, `EMOD005` unreadable module file.
+  `EMOD004` module used as entry point, `EMOD005` unreadable module file, `EMOD006` invalid
+  native metadata line, `EMOD007` unknown native/ABI type, `EMOD008` duplicate native helper.
+
+### 9.1 Native module metadata
+
+A module that needs a C library owns a `native.vexcfg` file next to its `main.vex`. This file
+is **metadata, not Veroxin source**; no Veroxin program writes C declarations, C code, or
+linker flags.
+
+```
+library <linker-library-name>
+type <Name> size <bytes> [reserved layout description]
+native <helper> = <C symbol>(p:type[:abi], ...) -> <result_global>:type[:abi]
+```
+
+- Veroxin types are `int`, `flt`, `bool`, `str` and `mod`.
+- Optional ABI types are `void`, `bool`, `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`,
+  `u64`, `f32`, `f64` and `ptr`. Defaults are `int`→`i32`, `flt`→`f64`, `bool`→`bool`,
+  `str`/`mod`→`ptr`.
+- A result assignment stores the C return value in the named Veroxin global; Veroxin
+  functions themselves still have no return value.
+- Helpers and result globals are private to their module. Calling one from outside its
+  module is `ESEM017`.
+- The compiler emits LLVM `extern` declarations with the declared ABI, converts arguments
+  and results at that boundary, and adds `-l<library>` only for libraries of loaded modules.
+  `--verbose` logs each native dependency. A missing library is `EBLD007`.
+- `type` lines are parsed and reserved for future record/struct support; they are not
+  lowered in this version.
+
+The complete SDL3 example lives in `examples/Vexorin/Modules/SDL/` and
+`examples/sdl_app.vex`: the user program only calls `SDL[init[]]`, `SDL[create_window[]]`,
+`SDL[wait[ms[int=16]]]`, `SDL[destroy[]]` and `SDL[quit[]]`.
 
 ## 10. Memory model
 
@@ -193,8 +239,9 @@ diagnostic until the future version implements it.
 
 - `main.vex` is read from the current directory, or from the path passed on the command line.
 - LLVM IR is emitted into a build directory (`build/<name>.ll`) and compiled with
-  `clang --target=<triple>` into `build/<name>`. Supported targets follow LLVM triples; a
-  missing toolchain produces a clear diagnostic. `veroxin clean <path>` removes both artifacts.
+  `clang --target=<triple>` into `build/<name>`. Libraries declared by loaded modules are
+  appended as `-l<name>`. Supported targets follow LLVM triples; a missing toolchain or
+  native library produces a clear diagnostic. `veroxin clean <path>` removes both artifacts.
 - Unused variables, unused functions and branches with no observable effect are removed.
   Variables local to local (file-private) functions are deliberately retained.
 - Verbose mode prints each compiler step with its input and result. There is no artificial
@@ -223,8 +270,11 @@ path:line:column: note: additional context
 ```
 
 Codes are grouped by phase: `ECLI*` command line, `ELEX*` lexer, `EPAR*` parser,
-`ESEM*` semantic analysis, `EBLD*` build/driver. All diagnostics of a phase are reported
-together; the compiler exits with status 1 for diagnostics and 2 for internal failures.
+`ESEM*` semantic analysis (`ESEM017` private native helper, `ESEM018` unknown module call
+target, `ESEM019` invalid module-call arguments), `EMOD*` module loading/metadata,
+`EBLD*` build/driver (`EBLD007` missing native library). All diagnostics of a phase are
+reported together; the compiler exits with status 1 for diagnostics and 2 for internal
+failures.
 
 ## 14. Grammar summary (EBNF)
 
@@ -240,18 +290,34 @@ declaration    = [ "%c" ] "[" ident ":" [ "%c" ] type "=" [ "%c" ] value "]" ;
 function       = [ "$Global" | "$Local" ] "[FN:" ident [ "," "[" argument_list "]" ] "]"
                  { statement } "[/FN:" ident "]" ;
 argument_list  = declaration { "," declaration } ;
-statement      = declaration | assignment | print | call | if_stmt | for_stmt
+statement      = declaration | assignment | print | call | module_call | if_stmt | for_stmt
                | control | "PASS" | ";" ;
 assignment     = ident "[" "@" edit { "&" edit } ":" type "=" value "]" ;
 edit           = "type" | "value" ;
 print          = "psh:" "(" [ value { "," value } ] ")" ;
 call           = ident "[" [ "{" value { "," value } "}" ] "]" ;
+module_call    = ident "[" ident "[" [ typed_arg { [","] typed_arg } ] "]" "]" ;
+typed_arg      = ident "[" type "=" value "]" ;
 if_stmt        = "[IF:" condition [ "[DO:" { statement } "]" ] "]" { statement } "[/IF]"
                  { elif_stmt } [ else_stmt ] ;
 for_stmt       = "[FOR:" ident "[value]" step type_expr
                  [ "[DO:" { statement } "]" ] "]" { statement } "[/FOR]" ;
 control        = ident "[(!-)]" | "BREAK" | "SKIP" ;
 step           = ( "++" | "--" ) integer ;
+```
+
+`native.vexcfg` metadata grammar (a separate format, not Veroxin syntax):
+
+```
+metadata_line  = library_line | type_line | native_line | comment | empty ;
+library_line   = "library" library_name ;
+type_line      = "type" ident "size" integer [ description ] ;
+native_line    = "native" ident "=" ident "(" [ native_param { "," native_param } ] ")"
+                 [ "->" ident ":" vtype [ ":" abi_type ] ] ;
+native_param   = ident ":" vtype [ ":" abi_type ] ;
+vtype          = "int" | "flt" | "bool" | "str" | "mod" ;
+abi_type       = "bool" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32"
+               | "u64" | "f32" | "f64" | "ptr" ;
 ```
 
 ## 15. Implementation status
@@ -263,5 +329,5 @@ step           = ( "++" | "--" ) integer ;
 | 2 | Lexer, parser, AST, AST dump | done |
 | 3 | Semantic analysis, symbol tables, DCE | done |
 | 4 | LLVM code generation, build/clean driver | done |
-| 5 | Modules and SDL3 bindings | in progress |
+| 5 | Modules, native metadata and SDL3 bindings | done |
 | 6 | VS Code extension, docs, CI | planned |

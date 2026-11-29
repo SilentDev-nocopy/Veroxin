@@ -88,6 +88,64 @@ set_tests_properties(cli_clean_module_app PROPERTIES
     DEPENDS module_app_output
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+add_test(NAME cli_check_native_module_app COMMAND veroxin check tests/fixtures/native_module_app.vex)
+set_tests_properties(cli_check_native_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "check: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME cli_build_native_module_app COMMAND veroxin build tests/fixtures/native_module_app.vex)
+set_tests_properties(cli_build_native_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "build: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME native_module_app_output COMMAND "${CMAKE_SOURCE_DIR}/build/native_module_app")
+set_tests_properties(native_module_app_output PROPERTIES
+    PASS_REGULAR_EXPRESSION "2"
+    DEPENDS cli_build_native_module_app)
+
+add_test(NAME native_module_typed_output COMMAND "${CMAKE_SOURCE_DIR}/build/native_module_app")
+set_tests_properties(native_module_typed_output PROPERTIES
+    PASS_REGULAR_EXPRESSION "3"
+    DEPENDS cli_build_native_module_app)
+
+add_test(NAME cli_clean_native_module_app COMMAND veroxin clean tests/fixtures/native_module_app.vex)
+set_tests_properties(cli_clean_native_module_app PROPERTIES
+    PASS_REGULAR_EXPRESSION "clean: OK"
+    DEPENDS native_module_app_output
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME cli_check_native_private COMMAND veroxin check tests/fixtures/native_private_app.vex)
+set_tests_properties(cli_check_native_private PROPERTIES
+    FAIL_REGULAR_EXPRESSION "ESEM017"
+    WILL_FAIL TRUE
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME cli_build_missing_native_lib COMMAND veroxin build tests/fixtures/missing_lib_app.vex)
+set_tests_properties(cli_build_missing_native_lib PROPERTIES
+    FAIL_REGULAR_EXPRESSION "EBLD007"
+    WILL_FAIL TRUE
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+find_library(VEROXIN_SDL3_LIBRARY NAMES SDL3)
+if(VEROXIN_SDL3_LIBRARY)
+    add_test(NAME cli_build_sdl_app COMMAND veroxin build examples/sdl_app.vex)
+    set_tests_properties(cli_build_sdl_app PROPERTIES
+        PASS_REGULAR_EXPRESSION "build: OK"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+    add_test(NAME sdl_app_output COMMAND "${CMAKE_SOURCE_DIR}/build/sdl_app")
+    set_tests_properties(sdl_app_output PROPERTIES
+        ENVIRONMENT "SDL_VIDEODRIVER=dummy"
+        PASS_REGULAR_EXPRESSION "TRUE"
+        DEPENDS cli_build_sdl_app)
+
+    add_test(NAME cli_clean_sdl_app COMMAND veroxin clean examples/sdl_app.vex)
+    set_tests_properties(cli_clean_sdl_app PROPERTIES
+        PASS_REGULAR_EXPRESSION "clean: OK"
+        DEPENDS sdl_app_output
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+endif()
+
 foreach(test_name cli_unit_tests lexer_tests parser_tests sema_tests codegen_tests module_tests)
     set_tests_properties(${test_name} PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endforeach()
