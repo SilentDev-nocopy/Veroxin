@@ -260,6 +260,29 @@ veroxin --help
 Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm64`,
 `macos-x64`; the default is the host platform. `--verbose` may be combined with any command.
 
+### 12.1 Editor support and CI
+
+- `editors/vscode/` provides `.vex` and `native.vexcfg` language support: syntax highlighting,
+  bracket/auto-closing configuration, snippets and the `veroxin.check`, `veroxin.build` and
+  `veroxin.clean` commands. Commands save the active file and run the compiler in the integrated
+  terminal; the binary comes from the `veroxin.executablePath` setting (default `veroxin`).
+- The extension contributes a **Veroxin Icons** file icon theme: `.vex` uses
+  `veroxin_vex_file_icon.ico`, `.vexcfg` (including `native.vexcfg`) uses
+  `veroxin_vexcfg_icon.ico`. The elephant mascot is the extension marketplace icon.
+- `assets/linux/veroxin.xml` defines the `application/x-veroxin-source` and
+  `application/x-veroxin-config` MIME types; `assets/linux/icons/` supplies the matching hicolor
+  icons. `./install-file-icons.sh` installs these into `$XDG_DATA_HOME` so GTK/Qt file managers
+  show the same icons; `--uninstall` removes them. On Windows, `install-file-icons.bat` registers
+  the same icons per user.
+- Linux builds emit a `<name>.desktop` launcher next to the executable with the mascot icon.
+  Windows builds embed the mascot ICO with `llvm-rc` when that tool is available.
+- `node editors/vscode/validate.js` checks all JSON manifests, grammar references, scope names,
+  icon theme paths and command registrations; this runs in CI without installing extension
+  dependencies.
+- `.github/workflows/ci.yml` configures and builds the compiler with LLVM 23, runs the full CTest
+  suite plus a native-module build smoke test, checks the asset layout and shell syntax, and
+  validates the extension on pushes and pull requests to `master`/`main`.
+
 ## 13. Diagnostics
 
 Format:
@@ -272,7 +295,8 @@ path:line:column: note: additional context
 Codes are grouped by phase: `ECLI*` command line, `ELEX*` lexer, `EPAR*` parser,
 `ESEM*` semantic analysis (`ESEM017` private native helper, `ESEM018` unknown module call
 target, `ESEM019` invalid module-call arguments), `EMOD*` module loading/metadata,
-`EBLD*` build/driver (`EBLD007` missing native library). All diagnostics of a phase are
+`EBLD*` build/driver (`EBLD007` missing native library, `EBLD008` application icon resource
+or launcher failure). All diagnostics of a phase are
 reported together; the compiler exits with status 1 for diagnostics and 2 for internal
 failures.
 
@@ -330,4 +354,4 @@ abi_type       = "bool" | "i8" | "i16" | "i32" | "i64" | "u8" | "u16" | "u32"
 | 3 | Semantic analysis, symbol tables, DCE | done |
 | 4 | LLVM code generation, build/clean driver | done |
 | 5 | Modules, native metadata and SDL3 bindings | done |
-| 6 | VS Code extension, docs, CI | planned |
+| 6 | VS Code extension, docs, CI | done |

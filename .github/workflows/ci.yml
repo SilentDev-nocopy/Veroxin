@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  compiler:
+    name: Build and test compiler
+    runs-on: ubuntu-24.04
+    env:
+      LLVM_BIN: /usr/lib/llvm-23/bin
+      LLVM_CMAKE: /usr/lib/llvm-23/lib/cmake/llvm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check asset layout and installer syntax
+        run: |
+          test -f assets/icons/veroxin_vex_file_icon.ico
+          test -f assets/icons/veroxin_vexcfg_icon.ico
+          test -f assets/icons/veroxin_elephant_mascot.ico
+          test -f assets/linux/veroxin.xml
+          test -f editors/vscode/icon.png
+          bash -n install-file-icons.sh
+
+      - name: Install LLVM 23 and CMake
+        run: |
+          wget -q https://apt.llvm.org/llvm.sh
+          chmod +x llvm.sh
+          sudo ./llvm.sh 23
+          sudo apt-get install -y llvm-23-dev cmake
+          rm llvm.sh
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          -DLLVM_DIR="$LLVM_CMAKE"
+
+      - name: Build
+        run: cmake --build build -j2
+
+      - name: Test
+        run: |
+          export PATH="$LLVM_BIN:$PATH"
+          ctest --test-dir build --output-on-failure
+
+      - name: Verbose native build smoke test
+        run: |
+          export PATH="$LLVM_BIN:$PATH"
+          build/veroxin --verbose build tests/fixtures/native_module_app.vex
+          ./build/native_module_app
+
+  vscode-extension:
+    name: Validate VS Code extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate manifests, grammars and snippets
+        run: node editors/vscode/validate.js

@@ -1,0 +1,130 @@
+{
+  "name": "veroxin",
+  "displayName": "Veroxin Language Support",
+  "description": "Syntax highlighting, file icons, snippets, language configuration and CLI commands for Veroxin .vex and native.vexcfg files.",
+  "version": "0.1.0",
+  "publisher": "veroxin",
+  "license": "MIT",
+  "icon": "./icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Themes"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:vex",
+    "onLanguage:vexcfg",
+    "onCommand:veroxin.check",
+    "onCommand:veroxin.build",
+    "onCommand:veroxin.clean"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "vex",
+        "aliases": [
+          "Veroxin",
+          "vex"
+        ],
+        "extensions": [
+          ".vex"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "vexcfg",
+        "aliases": [
+          "Veroxin Native Metadata",
+          "vexcfg"
+        ],
+        "filenames": [
+          "native.vexcfg"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "vex",
+        "scopeName": "source.vex",
+        "path": "./syntaxes/veroxin.tmLanguage.json"
+      },
+      {
+        "language": "vexcfg",
+        "scopeName": "source.vexcfg",
+        "path": "./syntaxes/vexcfg.tmLanguage.json"
+      }
+    ],
+    "iconThemes": [
+      {
+        "id": "veroxin-icons",
+        "label": "Veroxin Icons",
+        "path": "./icons/veroxin-icon-theme.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "vex",
+        "path": "./snippets/veroxin.json"
+      },
+      {
+        "language": "vexcfg",
+        "path": "./snippets/vexcfg.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "veroxin.check",
+        "title": "Veroxin: Check File",
+        "icon": "$(check)"
+      },
+      {
+        "command": "veroxin.build",
+        "title": "Veroxin: Build File",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "veroxin.clean",
+        "title": "Veroxin: Clean Artifacts"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "veroxin.check",
+          "when": "editorLangId == vex",
+          "group": "navigation@1"
+        },
+        {
+          "command": "veroxin.build",
+          "when": "editorLangId == vex",
+          "group": "navigation@2"
+        },
+        {
+          "command": "veroxin.clean",
+          "when": "editorLangId == vex",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Veroxin",
+      "properties": {
+        "veroxin.executablePath": {
+          "type": "string",
+          "default": "veroxin",
+          "description": "Path to the Veroxin compiler executable used by the Check/Build/Clean commands."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.2"
+  }
+}

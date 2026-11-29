@@ -1,0 +1,73 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Veroxin",
+  "scopeName": "source.vex",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#directives" },
+    { "include": "#controls" },
+    { "include": "#types" },
+    { "include": "#booleans" },
+    { "include": "#edits" },
+    { "include": "#function-tags" },
+    { "include": "#calls" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "name": "comment.block.vex",
+      "begin": "#",
+      "end": "/#"
+    },
+    "strings": {
+      "name": "string.quoted.double.vex",
+      "match": "\\\"(?:[^\\\"\\\\]|\\\\.)*\\\""
+    },
+    "directives": {
+      "name": "keyword.control.directive.vex",
+      "match": "\\$(Global|Local|Include|Module)\\b|<MODULE>|!Manual!|%c|%t"
+    },
+    "controls": {
+      "name": "keyword.control.vex",
+      "match": "\\b(FN|IF|ELIF|ELSE|FOR|DO|PASS|BREAK|SKIP)\\b"
+    },
+    "types": {
+      "name": "storage.type.vex",
+      "match": "\\b(int|flt|bool|str|mod)\\b"
+    },
+    "booleans": {
+      "name": "constant.language.boolean.vex",
+      "match": "\\b(TRUE|FALSE|T|F|true|false)\\b"
+    },
+    "edits": {
+      "name": "keyword.other.edit.vex",
+      "match": "@[A-Za-z_]\\w*"
+    },
+    "function-tags": {
+      "match": "\\[(/)?FN\\s*:\\s*([A-Za-z_]\\w*)",
+      "captures": {
+        "1": { "name": "punctuation.definition.tag.vex" },
+        "2": { "name": "entity.name.function.vex" }
+      }
+    },
+    "calls": {
+      "name": "entity.name.function.call.vex",
+      "match": "\\b([A-Za-z_]\\w*)(?=\\[)"
+    },
+    "numbers": {
+      "name": "constant.numeric.vex",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    },
+    "operators": {
+      "name": "keyword.operator.vex",
+      "match": "(==|!=|<=|>=|!<|>|<|&&|\\|\\||\\+|-|\\*|/|%|!)"
+    },
+    "punctuation": {
+      "name": "punctuation.vex",
+      "match": "[\\[\\]{}(),:;=]"
+    }
+  }
+}

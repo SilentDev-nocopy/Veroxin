@@ -1,0 +1,23 @@
+{
+  "iconDefinitions": {
+    "vex": { "iconPath": "./veroxin-file.png" },
+    "vexcfg": { "iconPath": "./veroxin-vexcfg.png" },
+    "file": { "iconPath": "./generic-file.svg" },
+    "folder": { "iconPath": "./generic-folder.svg" },
+    "folderExpanded": { "iconPath": "./generic-folder-open.svg" }
+  },
+  "fileExtensions": {
+    "vex": "vex",
+    "vexcfg": "vexcfg"
+  },
+  "fileNames": {
+    "native.vexcfg": "vexcfg"
+  },
+  "languageIds": {
+    "vex": "vex",
+    "vexcfg": "vexcfg"
+  },
+  "file": "file",
+  "folder": "folder",
+  "folderExpanded": "folderExpanded"
+}

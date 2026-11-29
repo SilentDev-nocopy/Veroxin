@@ -26,6 +26,8 @@ target_include_directories(veroxin_core PUBLIC
     ${LLVM_INCLUDE_DIRS}
 )
 target_compile_definitions(veroxin_core PUBLIC ${LLVM_DEFINITIONS})
+target_compile_definitions(veroxin_core PUBLIC
+    VEROXIN_ASSETS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/assets\")
 target_link_libraries(veroxin_core PUBLIC LLVM)
 
 add_executable(veroxin src/main.cpp)

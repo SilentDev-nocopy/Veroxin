@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-veroxin-source">
+    <sub-class-of type="text/plain"/>
+    <comment>Veroxin source file</comment>
+    <glob pattern="*.vex"/>
+    <icon name="veroxin-vex-file"/>
+  </mime-type>
+  <mime-type type="application/x-veroxin-config">
+    <sub-class-of type="text/plain"/>
+    <comment>Veroxin native module metadata</comment>
+    <glob pattern="*.vexcfg"/>
+    <icon name="veroxin-vexcfg-file"/>
+  </mime-type>
+</mime-info>

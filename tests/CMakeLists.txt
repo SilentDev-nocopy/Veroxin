@@ -55,6 +55,12 @@ set_tests_properties(hello_output PROPERTIES
     PASS_REGULAR_EXPRESSION "Hello, world!"
     DEPENDS cli_build_hello)
 
+add_test(NAME hello_desktop_launcher COMMAND "${CMAKE_COMMAND}" -E cat build/hello.desktop)
+set_tests_properties(hello_desktop_launcher PROPERTIES
+    PASS_REGULAR_EXPRESSION "Icon=.*veroxin[.]png"
+    DEPENDS cli_build_hello
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
 add_test(NAME cli_build_unknown_target COMMAND veroxin build examples/hello.vex -t unknown)
 set_tests_properties(cli_build_unknown_target PROPERTIES
     FAIL_REGULAR_EXPRESSION "EBLD002"
@@ -64,7 +70,7 @@ set_tests_properties(cli_build_unknown_target PROPERTIES
 add_test(NAME cli_clean_hello COMMAND veroxin clean examples/hello.vex)
 set_tests_properties(cli_clean_hello PROPERTIES
     PASS_REGULAR_EXPRESSION "clean: OK"
-    DEPENDS hello_output
+    DEPENDS "hello_output;hello_desktop_launcher"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
 add_test(NAME cli_check_module_app COMMAND veroxin check tests/fixtures/modules_app.vex)

@@ -1,0 +1,30 @@
+{
+  "Library": {
+    "prefix": "vxlib",
+    "body": [
+      "library ${1:name}"
+    ],
+    "description": "Declare a native linker library"
+  },
+  "Native function": {
+    "prefix": "vxnative",
+    "body": [
+      "native ${1:vx_helper} = ${2:C_symbol}(${3:x:int})"
+    ],
+    "description": "Describe a C function in a native module"
+  },
+  "Native function with result": {
+    "prefix": "vxnativeresult",
+    "body": [
+      "native ${1:vx_helper} = ${2:C_symbol}(${3:x:int}) -> ${4:result}:${5:int}"
+    ],
+    "description": "Describe a C function that stores its result"
+  },
+  "Native type": {
+    "prefix": "vxtype",
+    "body": [
+      "type ${1:Name} size ${2:16} ${3:reserved layout description}"
+    ],
+    "description": "Reserved native type description"
+  }
+}

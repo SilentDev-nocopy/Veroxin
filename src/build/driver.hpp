@@ -12,6 +12,9 @@ namespace vx::build {
 struct Artifacts {
     std::string ir;
     std::string executable;
+    std::string desktop;
+    std::string resource_script;
+    std::string resource;
 };
 
 struct BuildResult {

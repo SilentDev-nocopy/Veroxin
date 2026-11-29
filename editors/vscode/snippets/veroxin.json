@@ -1,0 +1,66 @@
+{
+  "Module directive": {
+    "prefix": "vxmodule",
+    "body": [
+      "\\$Module ${1:name}"
+    ],
+    "description": "Load a Veroxin module"
+  },
+  "Global function": {
+    "prefix": "vxfn",
+    "body": [
+      "\\$Global [FN:${1:name}]",
+      "\t$0",
+      "[/FN:${1:name}]"
+    ],
+    "description": "Global Veroxin function"
+  },
+  "Function with argument": {
+    "prefix": "vxfnarg",
+    "body": [
+      "\\$Global [FN:${1:name}, [${2:x}:${3:int}=${4:0}]]",
+      "\t$0",
+      "[/FN:${1:name}]"
+    ],
+    "description": "Global function with one defaulted argument"
+  },
+  "Module call": {
+    "prefix": "vxcall",
+    "body": [
+      "${1:module}[${2:function}[${3:param}[${4:int}=${5:0}]]]"
+    ],
+    "description": "Call an exported module function"
+  },
+  "Declaration": {
+    "prefix": "vxdecl",
+    "body": [
+      "[${1:name}:${2:int}=${3:0}]"
+    ],
+    "description": "Typed Veroxin declaration"
+  },
+  "If statement": {
+    "prefix": "vxif",
+    "body": [
+      "[IF: ${1:condition}]",
+      "\t$0",
+      "[/IF]"
+    ],
+    "description": "IF block"
+  },
+  "For loop": {
+    "prefix": "vxfor",
+    "body": [
+      "[FOR: ${1:i}[value] ++1 ${2:limit}]",
+      "\t$0",
+      "[/FOR]"
+    ],
+    "description": "FOR loop"
+  },
+  "Print": {
+    "prefix": "vxpsh",
+    "body": [
+      "psh:(${1:value[value]})"
+    ],
+    "description": "Print a value"
+  }
+}
