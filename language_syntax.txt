@@ -72,7 +72,7 @@ The compiler is written in C++.
 
 
 "#" and "/#" usage:
-	Use "#" to begin a comment section and "/#" to end one. example: # kommentszöveg /#
+	Use "#" to begin a comment section and "/#" to end one. example: # comment text /#
 
 
 

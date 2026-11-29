@@ -15,15 +15,13 @@ the multi-resolution Windows icons.
 | `linux/icons/*/mimetypes/` | hicolor icons shown by GTK/Qt file managers |
 | `linux/icons/*/apps/veroxin.png` | hicolor application icon used by generated `.desktop` launchers |
 
-Install the file-manager integration for the current user with:
-
-```sh
-./install-file-icons.sh
-```
-
-and remove it with `./install-file-icons.sh --uninstall`. On Windows, run
-`install-file-icons.bat` to register the same two icons per user; `/uninstall` removes the
-associations.
+Install the file-manager integration for the current user with `./install.sh 2` (or choose
+option 3, the interactive-menu default, to install the compiler as well). On Windows use
+`install.bat 2` or `install.bat 3`. Both installers also copy `editors/vscode/` into the VS Code
+user extension directory and set `workbench.iconTheme` to **Veroxin Icons**. The previous theme is
+saved to `$XDG_CONFIG_HOME/veroxin/vscode-theme-backup.json` on Unix and
+`%APPDATA%\veroxin\vscode-theme-backup.json` on Windows; `./uninstall.sh 2` / `uninstall.bat 2`
+removes the icons and extension and restores that theme.
 
 Regenerate the PNG variants with ImageMagick after replacing an original icon:
 

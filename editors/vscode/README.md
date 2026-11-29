@@ -27,9 +27,11 @@ code --install-extension veroxin-0.1.0.vsix
 ```
 
 For development, open `editors/vscode` in VS Code and press F5 to launch an Extension
-Development Host. Select **Veroxin Icons** in *File > Preferences > File Icon Theme* to enable
-the file icons; the same icons are available to desktop file managers through
-`../../install-file-icons.sh`.
+Development Host. The repository installer (`../../install.sh 2` on Unix,
+`../../install.bat 2` on Windows; use `3` to install the compiler too) installs this extension into
+the user profile and sets **Veroxin Icons** as the active file icon theme, while also registering
+the icons for desktop file managers. Manual selection in *File > Preferences > File Icon Theme*
+remains possible.
 
 ## Configuration
 

@@ -70,25 +70,54 @@ The original artwork is in `assets/` (see [`assets/README.md`](assets/README.md)
   to the executable with the mascot icon; Windows builds embed
   `assets/icons/veroxin_elephant_mascot.ico` as the executable icon via `llvm-rc`.
 
-To make the file icons visible in a Linux file manager, install the shared-mime-info definition
-and hicolor icons for the current user:
+Both platforms use the same three-choice installer; pressing **Enter** at the menu selects option
+3 (everything). Pass `1`, `2` or `3` as an argument to skip the menu.
+
+Unix (Linux/macOS):
 
 ```sh
-./install-file-icons.sh
+./install.sh        # interactive menu (Enter = 3)
+./install.sh 1      # only the compiler app (veroxin symlink)
+./install.sh 2      # only the icons (file manager + VS Code)
+./install.sh 3      # everything
 ```
 
-Use `./install-file-icons.sh --uninstall` to remove them. On Windows, `install-file-icons.bat`
-registers the `.vex` and `.vexcfg` icons for the current user (`/uninstall` removes them). In VS
-Code, select the contributed **Veroxin Icons** file icon theme to see the same icons in the
-Explorer.
+Windows:
+
+```bat
+install.bat         # interactive menu (Enter = 3)
+install.bat 1       # only the compiler executable
+install.bat 2       # only the icons (file manager + VS Code)
+install.bat 3       # everything
+```
+
+Icon installation places the MIME definition and hicolor icons into `$XDG_DATA_HOME` on Unix, or
+the `.vex`/`.vexcfg` associations into `HKCU\Software\Classes` on Windows. Both enable the VS Code
+**Veroxin Icons** theme and install the bundled extension into the user profile, so no manual theme
+selection is needed. The previous theme is backed up and restored by the matching uninstaller.
+
+## Install / uninstall
+
+After building, the app install puts `veroxin` into `VEROXIN_INSTALL_DIR` (Unix default
+`~/.local/bin`, Windows default `%LOCALAPPDATA%\Veroxin\bin`, added to the user PATH). The matching
+uninstaller accepts the same three choices and only removes what it installed:
+
+```sh
+./uninstall.sh      # interactive menu (Enter = 3)
+./uninstall.sh 1    # remove only the compiler symlink
+./uninstall.sh 2    # remove only the icons and restore the previous VS Code theme
+./uninstall.sh 3    # remove everything
+```
+
+```bat
+uninstall.bat       # interactive menu (Enter = 3)
+uninstall.bat 1     # remove only the compiler executable
+uninstall.bat 2     # remove only the icons and restore the previous VS Code theme
+uninstall.bat 3     # remove everything
+```
 
 ## CI
 
 GitHub Actions builds with LLVM 23 on `ubuntu-24.04`, runs all CTest cases, performs a native
 module build smoke test, checks the asset layout and shell script syntax, and validates the
 extension with `node editors/vscode/validate.js`.
-
-## Install
-
-After building, `./install.sh` creates a `veroxin` symlink in `~/.local/bin` (override with
-`VEROXIN_INSTALL_DIR`).

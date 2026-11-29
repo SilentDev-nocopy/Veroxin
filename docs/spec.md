@@ -271,9 +271,11 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm6
   `veroxin_vexcfg_icon.ico`. The elephant mascot is the extension marketplace icon.
 - `assets/linux/veroxin.xml` defines the `application/x-veroxin-source` and
   `application/x-veroxin-config` MIME types; `assets/linux/icons/` supplies the matching hicolor
-  icons. `./install-file-icons.sh` installs these into `$XDG_DATA_HOME` so GTK/Qt file managers
-  show the same icons; `--uninstall` removes them. On Windows, `install-file-icons.bat` registers
-  the same icons per user.
+  icons. `install.sh` / `install.bat` are the only installers; each takes `1` (compiler only),
+  `2` (icons into `$XDG_DATA_HOME` / `HKCU\Software\Classes` plus the VS Code extension and
+  **Veroxin Icons** theme) or `3` (both). With no argument an interactive menu is shown and
+  pressing Enter selects `3`. `uninstall.sh` / `uninstall.bat` mirror the choices, restore the
+  previous VS Code theme and remove only what their installers created.
 - Linux builds emit a `<name>.desktop` launcher next to the executable with the mascot icon.
   Windows builds embed the mascot ICO with `llvm-rc` when that tool is available.
 - `node editors/vscode/validate.js` checks all JSON manifests, grammar references, scope names,

@@ -1,16 +1,264 @@
 #!/usr/bin/env bash
+# Install Veroxin components for the current user.
+#   ./install.sh    -> interactive choice
+#   ./install.sh 1  -> compiler app only
+#   ./install.sh 2  -> icons only (file manager + VS Code)
+#   ./install.sh 3  -> everything
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 binary="$script_dir/build/veroxin"
+install_dir="${VEROXIN_INSTALL_DIR:-$HOME/.local/bin}"
+source_dir="$script_dir/assets/linux"
+data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
+mime_dir="$data_dir/mime"
+icon_dir="$data_dir/icons/hicolor"
 
-if [[ ! -x "$binary" ]]; then
-    echo "error: $binary not found; build first with:" >&2
-    echo "  cmake -S . -B build && cmake --build build" >&2
-    exit 1
+usage() {
+    cat <<EOF
+Usage: $0 [1|2|3]
+
+  1, app    install only the Veroxin compiler symlink
+  2, icons  install only the file-manager and VS Code icons
+  3, all    install both (default when Enter is pressed)
+  -h        show this help
+
+VEROXIN_INSTALL_DIR overrides the symlink directory (default: ~/.local/bin).
+EOF
+}
+
+mode=""
+case "${1:-}" in
+    "" ) ;;
+    1|app ) mode="app" ;;
+    2|icons ) mode="icons" ;;
+    3|all ) mode="all" ;;
+    --install-vscode ) mode="vscode-install" ;;
+    --uninstall-vscode ) mode="vscode-uninstall" ;;
+    -h|--help ) usage; exit 0 ;;
+    * )
+        echo "error: unknown option '$1'" >&2
+        usage >&2
+        exit 2
+        ;;
+esac
+
+if [[ -z "$mode" ]]; then
+    echo "What would you like to install?"
+    echo "  1) app only (compiler symlink)"
+    echo "  2) icons only (file manager + VS Code)"
+    echo "  3) everything (default)"
+    choice=""
+    read -r -p "Choice [1-3, Enter=3]: " choice || true
+    case "$choice" in
+        ""|3|all ) mode="all" ;;
+        1|app ) mode="app" ;;
+        2|icons ) mode="icons" ;;
+        * )
+            echo "error: invalid choice '$choice'" >&2
+            exit 2
+            ;;
+    esac
 fi
 
-install_dir="${VEROXIN_INSTALL_DIR:-$HOME/.local/bin}"
-mkdir -p "$install_dir"
-ln -sfn "$binary" "$install_dir/veroxin"
-echo "veroxin installed to $install_dir/veroxin"
+install_app() {
+    if [[ ! -x "$binary" ]]; then
+        echo "error: $binary not found; build first with:" >&2
+        echo "  cmake -S . -B build && cmake --build build" >&2
+        exit 1
+    fi
+    mkdir -p "$install_dir"
+    ln -sfn "$binary" "$install_dir/veroxin"
+    echo "veroxin installed to $install_dir/veroxin"
+}
+
+refresh_mime() {
+    if command -v update-mime-database >/dev/null 2>&1; then
+        update-mime-database "$mime_dir"
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1 && [[ -f "$icon_dir/index.theme" ]]; then
+        gtk-update-icon-cache -q -f "$icon_dir" || true
+    fi
+}
+
+install_icons() {
+    mkdir -p "$mime_dir/packages" "$icon_dir"
+    cp "$source_dir/veroxin.xml" "$mime_dir/packages/veroxin.xml"
+    cp -R "$source_dir/icons/." "$icon_dir/"
+    refresh_mime
+    echo "Veroxin file-manager icons installed to $data_dir"
+    echo "  .vex    -> veroxin-vex-file"
+    echo "  .vexcfg -> veroxin-vexcfg-file"
+    echo "  apps    -> veroxin (elephant mascot)"
+
+    if command -v python3 >/dev/null 2>&1; then
+        vscode_config install
+    else
+        echo "warning: python3 not found; VS Code icon theme was not configured" >&2
+    fi
+}
+
+remove_icons() {
+    rm -f "$mime_dir/packages/veroxin.xml"
+    for size_dir in "$source_dir"/icons/*; do
+        size="$(basename "$size_dir")"
+        rm -f "$icon_dir/$size/mimetypes/veroxin-vex-file.png" \
+              "$icon_dir/$size/mimetypes/veroxin-vexcfg-file.png" \
+              "$icon_dir/$size/apps/veroxin.png"
+    done
+    refresh_mime
+    echo "Veroxin file-manager icons removed from $data_dir"
+    if command -v python3 >/dev/null 2>&1; then
+        vscode_config uninstall
+    else
+        echo "warning: python3 not found; VS Code icon theme was not reset" >&2
+    fi
+}
+
+# Configure the VS Code user profile: enable the icon theme, install the extension,
+# and remember the previous theme so uninstall.sh can restore it.
+vscode_config() {
+    local action="$1"
+    python3 - "$action" "$script_dir" <<'PY'
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+action = sys.argv[1]
+root = Path(sys.argv[2])
+theme = "Veroxin Icons"
+marker = ".veroxin-installed-by-install-file-icons"
+extension_id = "veroxin.veroxin-0.1.0"
+pattern = re.compile(r'"workbench\.iconTheme"\s*:\s*"([^"]*)"')
+
+
+def unique(items):
+    result = []
+    for item in items:
+        if item not in result:
+            result.append(item)
+    return result
+
+
+def config_root():
+    if os.environ.get("XDG_CONFIG_HOME"):
+        return Path(os.environ["XDG_CONFIG_HOME"])
+    return Path.home() / ".config"
+
+
+def backup_path():
+    return config_root() / "veroxin" / "vscode-theme-backup.json"
+
+
+def settings_paths():
+    candidates = []
+    for base in (config_root(), Path.home() / ".config"):
+        for name in ("Code", "VSCodium", "Code - Insiders"):
+            candidates.append(base / name / "User" / "settings.json")
+    candidates = unique(candidates)
+    existing = [path for path in candidates if path.is_file()]
+    return existing if existing else candidates[:1]
+
+
+def extension_parents():
+    candidates = []
+    if os.environ.get("VSCODE_EXTENSIONS"):
+        candidates.append(Path(os.environ["VSCODE_EXTENSIONS"]))
+    candidates.extend([
+        Path.home() / ".vscode" / "extensions",
+        Path.home() / ".vscode-oss" / "extensions",
+        Path.home() / ".vscode-insiders" / "extensions",
+    ])
+    candidates = unique(candidates)
+    existing = [path for path in candidates if path.is_dir()]
+    return existing if existing else candidates[:1]
+
+
+def set_theme(text, value):
+    setting = '"workbench.iconTheme": ' + json.dumps(value)
+    if pattern.search(text):
+        return pattern.sub(lambda _: setting, text, count=1)
+    trimmed = text.rstrip()
+    index = trimmed.rfind("}")
+    if index < 0:
+        return "{\n  " + setting + "\n}\n"
+    before = re.sub(r",\s*$", "", trimmed[:index].rstrip())
+    separator = "" if before.endswith("{") else ","
+    return before + separator + "\n  " + setting + "\n" + trimmed[index:] + "\n"
+
+
+def remove_theme(text):
+    kept = []
+    for line in text.splitlines(keepends=True):
+        if re.match(r'\s*"workbench\.iconTheme"\s*:\s*"Veroxin Icons"\s*,?\s*$', line):
+            continue
+        kept.append(line)
+    return re.sub(r",(\s*})", r"\1", "".join(kept))
+
+
+if action == "install":
+    backup = backup_path()
+    previous = {}
+    if backup.is_file():
+        try:
+            previous.update(json.loads(backup.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    for path in settings_paths():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        original = path.read_text(encoding="utf-8") if path.is_file() else "{\n}\n"
+        match = pattern.search(original)
+        previous.setdefault(str(path), match.group(1) if match else None)
+        updated = set_theme(original, theme)
+        if updated != original:
+            path.write_text(updated, encoding="utf-8")
+        print(f"VS Code icon theme enabled in {path}")
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    backup.write_text(json.dumps(previous, indent=2) + "\n", encoding="utf-8")
+
+    source = root / "editors" / "vscode"
+    if not source.is_dir():
+        raise SystemExit(f"missing extension source: {source}")
+    for parent in extension_parents():
+        destination = parent / extension_id
+        if destination.exists() and not (destination / marker).exists():
+            print(f"VS Code extension already installed at {destination}; left untouched")
+            continue
+        if destination.exists():
+            shutil.rmtree(destination)
+        parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(source, destination)
+        (destination / marker).write_text("installed by install.sh\n", encoding="utf-8")
+        print(f"VS Code extension installed to {destination}")
+else:
+    backup = backup_path()
+    previous = json.loads(backup.read_text(encoding="utf-8")) if backup.is_file() else {}
+    for path_text, value in previous.items():
+        path = Path(path_text)
+        if not path.is_file():
+            continue
+        original = path.read_text(encoding="utf-8")
+        updated = remove_theme(original) if not value else set_theme(original, value)
+        if updated != original:
+            path.write_text(updated, encoding="utf-8")
+        print(f"VS Code icon theme restored in {path}")
+    if backup.is_file():
+        backup.unlink()
+    for parent in extension_parents():
+        destination = parent / extension_id
+        if destination.is_dir() and (destination / marker).exists():
+            shutil.rmtree(destination)
+            print(f"VS Code extension removed from {destination}")
+PY
+}
+
+case "$mode" in
+    app ) install_app ;;
+    icons ) install_icons ;;
+    all ) install_app; install_icons ;;
+    vscode-install ) vscode_config install ;;
+    vscode-uninstall ) vscode_config uninstall ;;
+esac

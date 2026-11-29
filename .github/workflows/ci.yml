@@ -23,7 +23,16 @@ jobs:
           test -f assets/icons/veroxin_elephant_mascot.ico
           test -f assets/linux/veroxin.xml
           test -f editors/vscode/icon.png
-          bash -n install-file-icons.sh
+          test -f install.sh
+          test -f uninstall.sh
+          test -f install.bat
+          test -f uninstall.bat
+          grep -q 'VEROXIN_PS_BLOCK_BEGIN' install.bat
+          grep -q 'install.bat' uninstall.bat
+          bash -n install.sh
+          bash -n uninstall.sh
+          ./install.sh --help
+          ./uninstall.sh --help
 
       - name: Install LLVM 23 and CMake
         run: |
