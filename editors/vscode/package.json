@@ -65,6 +65,13 @@
         "path": "./icons/veroxin-icon-theme.json"
       }
     ],
+    "themes": [
+      {
+        "label": "Veroxin Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/veroxin-dark-color-theme.json"
+      }
+    ],
     "snippets": [
       {
         "language": "vex",

@@ -26,7 +26,7 @@
       "captures": {
         "1": { "name": "keyword.control.directive.vexcfg" },
         "2": { "name": "entity.name.type.vexcfg" },
-        "3": { "name": "keyword.other.vexcfg" },
+        "3": { "name": "keyword.control.directive.vexcfg" },
         "4": { "name": "constant.numeric.vexcfg" }
       }
     },

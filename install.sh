@@ -94,7 +94,7 @@ install_icons() {
     if command -v python3 >/dev/null 2>&1; then
         vscode_config install
     else
-        echo "warning: python3 not found; VS Code icon theme was not configured" >&2
+        echo "warning: python3 not found; VS Code themes were not configured" >&2
     fi
 }
 
@@ -111,12 +111,12 @@ remove_icons() {
     if command -v python3 >/dev/null 2>&1; then
         vscode_config uninstall
     else
-        echo "warning: python3 not found; VS Code icon theme was not reset" >&2
+        echo "warning: python3 not found; VS Code themes were not reset" >&2
     fi
 }
 
-# Configure the VS Code user profile: enable the icon theme, install the extension,
-# and remember the previous theme so uninstall.sh can restore it.
+# Configure the VS Code user profile: enable the icon and color themes, install the
+# extension, and remember the previous themes so uninstall.sh can restore them.
 vscode_config() {
     local action="$1"
     python3 - "$action" "$script_dir" <<'PY'
@@ -129,10 +129,14 @@ from pathlib import Path
 
 action = sys.argv[1]
 root = Path(sys.argv[2])
-theme = "Veroxin Icons"
+themes = {"iconTheme": "Veroxin Icons", "colorTheme": "Veroxin Dark"}
+settings = {"iconTheme": "workbench.iconTheme", "colorTheme": "workbench.colorTheme"}
 marker = ".veroxin-installed-by-install-file-icons"
 extension_id = "veroxin.veroxin-0.1.0"
-pattern = re.compile(r'"workbench\.iconTheme"\s*:\s*"([^"]*)"')
+pattern = {
+    key: re.compile(r'"' + re.escape(name) + r'"\s*:\s*"([^"]*)"')
+    for key, name in settings.items()
+}
 
 
 def unique(items):
@@ -177,10 +181,15 @@ def extension_parents():
     return existing if existing else candidates[:1]
 
 
-def set_theme(text, value):
-    setting = '"workbench.iconTheme": ' + json.dumps(value)
-    if pattern.search(text):
-        return pattern.sub(lambda _: setting, text, count=1)
+def get_theme(text, key):
+    match = pattern[key].search(text)
+    return match.group(1) if match else None
+
+
+def set_theme(text, key, value):
+    setting = '"' + settings[key] + '": ' + json.dumps(value)
+    if pattern[key].search(text):
+        return pattern[key].sub(lambda _: setting, text, count=1)
     trimmed = text.rstrip()
     index = trimmed.rfind("}")
     if index < 0:
@@ -190,13 +199,21 @@ def set_theme(text, value):
     return before + separator + "\n  " + setting + "\n" + trimmed[index:] + "\n"
 
 
-def remove_theme(text):
+def remove_theme(text, key):
+    installed = re.escape('"' + settings[key] + '": ' + json.dumps(themes[key]))
     kept = []
     for line in text.splitlines(keepends=True):
-        if re.match(r'\s*"workbench\.iconTheme"\s*:\s*"Veroxin Icons"\s*,?\s*$', line):
+        if re.match(r'\s*' + installed + r'\s*,?\s*$', line):
             continue
         kept.append(line)
     return re.sub(r",(\s*})", r"\1", "".join(kept))
+
+
+def saved_themes(value):
+    # Older backups stored a single icon theme string; newer ones store both themes.
+    if isinstance(value, dict):
+        return value
+    return {"iconTheme": value}
 
 
 if action == "install":
@@ -210,12 +227,16 @@ if action == "install":
     for path in settings_paths():
         path.parent.mkdir(parents=True, exist_ok=True)
         original = path.read_text(encoding="utf-8") if path.is_file() else "{\n}\n"
-        match = pattern.search(original)
-        previous.setdefault(str(path), match.group(1) if match else None)
-        updated = set_theme(original, theme)
+        saved = saved_themes(previous[str(path)]) if str(path) in previous else {}
+        for key, value in themes.items():
+            saved.setdefault(key, get_theme(original, key))
+        previous[str(path)] = saved
+        updated = original
+        for key, value in themes.items():
+            updated = set_theme(updated, key, value)
         if updated != original:
             path.write_text(updated, encoding="utf-8")
-        print(f"VS Code icon theme enabled in {path}")
+        print(f"VS Code themes enabled in {path}")
     backup.parent.mkdir(parents=True, exist_ok=True)
     backup.write_text(json.dumps(previous, indent=2) + "\n", encoding="utf-8")
 
@@ -240,11 +261,17 @@ else:
         path = Path(path_text)
         if not path.is_file():
             continue
+        saved = saved_themes(value)
         original = path.read_text(encoding="utf-8")
-        updated = remove_theme(original) if not value else set_theme(original, value)
+        updated = original
+        for key in themes:
+            if key not in saved:
+                continue
+            old = saved[key]
+            updated = remove_theme(updated, key) if not old else set_theme(updated, key, old)
         if updated != original:
             path.write_text(updated, encoding="utf-8")
-        print(f"VS Code icon theme restored in {path}")
+        print(f"VS Code themes restored in {path}")
     if backup.is_file():
         backup.unlink()
     for parent in extension_parents():

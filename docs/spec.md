@@ -266,22 +266,29 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm6
   bracket/auto-closing configuration, snippets and the `veroxin.check`, `veroxin.build` and
   `veroxin.clean` commands. Commands save the active file and run the compiler in the integrated
   terminal; the binary comes from the `veroxin.executablePath` setting (default `veroxin`).
-- The extension contributes a **Veroxin Icons** file icon theme that extends the built-in **Seti**
-  theme: all non-Veroxin files keep their Seti icons, while `.vex` uses
-  `veroxin_vex_file_icon.ico` and `.vexcfg` (including `native.vexcfg`) uses
-  `veroxin_vexcfg_icon.ico`. The elephant mascot is the extension marketplace icon.
+- The extension contributes a self-contained **Veroxin Icons** file icon theme derived from the
+  built-in **Seti** theme (its definition and `seti.woff` font are vendored in
+  `editors/vscode/icons/`, because VS Code ignores `extends` in file icon themes): all non-Veroxin
+  files keep their Seti icons, while `.vex` uses `veroxin_vex_file_icon.ico` and `.vexcfg`
+  (including `native.vexcfg`) uses `veroxin_vexcfg_icon.ico`. The elephant mascot is the extension
+  marketplace icon.
+- The extension contributes a **Veroxin Dark** color theme implementing the editor palette:
+  functions yellow (`#f9e2af`), conditions orange (`#fab387`), directives burgundy (`#d198b7`),
+  `@` edits and special syntax red (`#f38ba8`), types pink (`#f5b8d0`), booleans cyan (`#94e2d5`)
+  and operators turquoise (`#89dceb`). The grammar uses the same scopes for `.vex` and `.vexcfg`,
+  and bracket accessors such as `count[value]` are not highlighted as function calls.
 - `assets/linux/veroxin.xml` defines the `application/x-veroxin-source` and
   `application/x-veroxin-config` MIME types; `assets/linux/icons/` supplies the matching hicolor
   icons. `install.sh` / `install.bat` are the only installers; each takes `1` (compiler only),
-  `2` (icons into `$XDG_DATA_HOME` / `HKCU\Software\Classes` plus the VS Code extension and
-  **Veroxin Icons** theme) or `3` (both). With no argument an interactive menu is shown and
-  pressing Enter selects `3`. `uninstall.sh` / `uninstall.bat` mirror the choices, restore the
-  previous VS Code theme and remove only what their installers created.
+  `2` (icons into `$XDG_DATA_HOME` / `HKCU\Software\Classes` plus the VS Code extension and the
+  **Veroxin Icons** / **Veroxin Dark** themes) or `3` (both). With no argument an interactive menu
+  is shown and pressing Enter selects `3`. `uninstall.sh` / `uninstall.bat` mirror the choices,
+  restore the previous VS Code icon and color themes and remove only what their installers created.
 - Linux builds emit a `<name>.desktop` launcher next to the executable with the mascot icon.
   Windows builds embed the mascot ICO with `llvm-rc` when that tool is available.
 - `node editors/vscode/validate.js` checks all JSON manifests, grammar references, scope names,
-  icon theme paths and command registrations; this runs in CI without installing extension
-  dependencies.
+  icon and color theme paths, the Veroxin palette and command registrations; this runs in CI
+  without installing extension dependencies.
 - `.github/workflows/ci.yml` configures and builds the compiler with LLVM 23, runs the full CTest
   suite plus a native-module build smoke test, checks the asset layout and shell syntax, and
   validates the extension on pushes and pull requests to `master`/`main`.

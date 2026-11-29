@@ -98,7 +98,7 @@ uninstall_icons() {
     if command -v python3 >/dev/null 2>&1; then
         "$script_dir/install.sh" --uninstall-vscode
     else
-        echo "warning: python3 not found; VS Code icon theme was not reset" >&2
+        echo "warning: python3 not found; VS Code themes were not reset" >&2
     fi
 }
 

@@ -23,6 +23,8 @@ jobs:
           test -f assets/icons/veroxin_elephant_mascot.ico
           test -f assets/linux/veroxin.xml
           test -f editors/vscode/icon.png
+          test -f editors/vscode/icons/seti.woff
+          test -f editors/vscode/themes/veroxin-dark-color-theme.json
           test -f install.sh
           test -f uninstall.sh
           test -f install.bat

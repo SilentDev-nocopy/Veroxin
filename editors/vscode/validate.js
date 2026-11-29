@@ -67,8 +67,9 @@ if (manifest) {
             }
             for (const [name, rule] of Object.entries(parsed.repository || {})) {
                 if (!Object.prototype.hasOwnProperty.call(rule, 'match') &&
-                    !Object.prototype.hasOwnProperty.call(rule, 'begin')) {
-                    fail(`grammar rule ${name} in ${grammar.path} has no match/begin pattern`);
+                    !Object.prototype.hasOwnProperty.call(rule, 'begin') &&
+                    !Array.isArray(rule.patterns)) {
+                    fail(`grammar rule ${name} in ${grammar.path} has no match/begin/patterns`);
                 }
             }
         }
@@ -79,14 +80,27 @@ if (manifest) {
         const themeFile = path.join(root, themePath);
         if (!fs.existsSync(themeFile)) continue;
         const themeData = JSON.parse(fs.readFileSync(themeFile, 'utf8'));
-        if (themeData.extends !== 'seti') {
-            fail(`icon theme ${themePath} must extend the built-in Seti theme`);
+        // VS Code's file icon theme loader ignores an "extends" property, so the
+        // built-in Seti base must be vendored into the theme file itself.
+        if ('extends' in themeData) {
+            fail(`icon theme ${themePath} must be self-contained; 'extends' is ignored by VS Code`);
+        }
+        if (themeData.fonts?.[0]?.id !== 'seti') {
+            fail(`icon theme ${themePath} must be derived from the built-in Seti theme`);
+        }
+        const font = themeData.fonts?.[0]?.src?.[0]?.path;
+        if (!font || !fs.existsSync(path.resolve(path.dirname(themeFile), font))) {
+            fail(`icon theme ${themePath} references missing font: ${font}`);
         }
         const definitions = themeData.iconDefinitions || {};
         for (const [name, definition] of Object.entries(definitions)) {
-            const icon = path.resolve(path.dirname(themeFile), definition.iconPath || '');
-            if (!definition.iconPath || !fs.existsSync(icon)) {
-                fail(`icon theme ${themePath} has a missing image for '${name}'`);
+            if (definition.iconPath) {
+                const icon = path.resolve(path.dirname(themeFile), definition.iconPath);
+                if (!fs.existsSync(icon)) {
+                    fail(`icon theme ${themePath} has a missing image for '${name}'`);
+                }
+            } else if (!definition.fontCharacter && !definition.fontColor) {
+                fail(`icon theme ${themePath} has an empty definition for '${name}'`);
             }
         }
         for (const key of ['fileExtensions', 'fileNames', 'languageIds']) {
@@ -99,6 +113,33 @@ if (manifest) {
         for (const key of ['file', 'folder', 'folderExpanded']) {
             if (themeData[key] && !definitions[themeData[key]]) {
                 fail(`icon theme ${themePath} references undefined '${themeData[key]}' in ${key}`);
+            }
+        }
+    }
+    for (const colorTheme of manifest.contributes.themes || []) {
+        const themePath = colorTheme.path.replace(/^\.\//, '');
+        declared.add(themePath);
+        const themeFile = path.join(root, themePath);
+        if (!fs.existsSync(themeFile)) continue;
+        const themeData = JSON.parse(fs.readFileSync(themeFile, 'utf8'));
+        if (themeData.type !== 'dark' || !Array.isArray(themeData.tokenColors)) {
+            fail(`color theme ${themePath} must be a dark theme with tokenColors`);
+        }
+        const expected = {
+            'entity.name.function': '#f9e2af',
+            'keyword.control.condition': '#fab387',
+            'keyword.control.directive': '#d198b7',
+            'keyword.other.edit': '#f38ba8',
+            'storage.type': '#f5b8d0',
+            'constant.language.boolean': '#94e2d5',
+            'keyword.operator': '#89dceb',
+            'constant.language.special': '#f38ba8'
+        };
+        for (const [scope, foreground] of Object.entries(expected)) {
+            const rule = (themeData.tokenColors || []).find((entry) =>
+                [].concat(entry.scope || []).includes(scope));
+            if (!rule || rule.settings?.foreground !== foreground) {
+                fail(`color theme ${themePath} is missing the ${scope} color ${foreground}`);
             }
         }
     }

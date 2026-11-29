@@ -73,11 +73,16 @@ $mode = $env:VEROXIN_MODE
 if (-not $root) { throw 'VEROXIN_ROOT is not set' }
 if (-not $mode) { throw 'VEROXIN_MODE is not set' }
 
-$theme = 'Veroxin Icons'
+$themeValues = @{ iconTheme = 'Veroxin Icons'; colorTheme = 'Veroxin Dark' }
+$themeSettings = @{ iconTheme = 'workbench.iconTheme'; colorTheme = 'workbench.colorTheme' }
+$themeKeys = @('iconTheme', 'colorTheme')
+$themePatterns = @{}
+foreach ($key in $themeKeys) {
+    $themePatterns[$key] = [regex]::new('"' + [regex]::Escape($themeSettings[$key]) + '"\s*:\s*"([^"]*)"')
+}
 $marker = '.veroxin-installed-by-install-file-icons'
 $exeMarker = '.veroxin-installed-by-install.bat'
 $extensionId = 'veroxin.veroxin-0.1.0'
-$themePattern = [regex]::new('"workbench\.iconTheme"\s*:\s*"([^"]*)"')
 
 $localBin = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Veroxin\bin' } else { Join-Path $env:USERPROFILE '.local\bin' }
 $installDir = if ($env:VEROXIN_INSTALL_DIR) { $env:VEROXIN_INSTALL_DIR } else { $localBin }
@@ -103,20 +108,19 @@ function Get-ExtensionParents {
     return $paths
 }
 
-function Get-CurrentTheme([string]$text) {
-    $match = $themePattern.Match($text)
+function Get-CurrentTheme([string]$text, [string]$key) {
+    $match = $themePatterns[$key].Match($text)
     if ($match.Success) { return $match.Groups[1].Value }
     return $null
 }
 
-function Set-Theme([string]$path, [string]$value) {
+function Set-Theme([string]$path, [string]$key, [string]$value) {
     New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
     if (Test-Path -LiteralPath $path) { $text = [System.IO.File]::ReadAllText($path) } else { $text = "{`n}`n" }
     $escaped = ConvertTo-Json -InputObject $value -Compress
-    $setting = '"workbench.iconTheme": ' + $escaped
-    $replace = [regex]::new('"workbench\.iconTheme"\s*:\s*"[^"]*"')
-    if ($replace.IsMatch($text)) {
-        $updated = $replace.Replace($text, $setting, 1)
+    $setting = '"' + $themeSettings[$key] + '": ' + $escaped
+    if ($themePatterns[$key].IsMatch($text)) {
+        $updated = $themePatterns[$key].Replace($text, $setting, 1)
     } else {
         $trimmed = $text.TrimEnd()
         $index = $trimmed.LastIndexOf('}')
@@ -130,20 +134,34 @@ function Set-Theme([string]$path, [string]$value) {
         }
     }
     if ($updated -ne $text) { [System.IO.File]::WriteAllText($path, $updated) }
-    Write-Host "VS Code icon theme set to $value in $path"
+    Write-Host "VS Code $($themeSettings[$key]) set to $value in $path"
 }
 
-function Remove-Theme([string]$path) {
+function Remove-Theme([string]$path, [string]$key) {
     if (-not (Test-Path -LiteralPath $path)) { return }
     $text = [System.IO.File]::ReadAllText($path)
+    $literal = '"' + $themeSettings[$key] + '": ' + (ConvertTo-Json -InputObject $themeValues[$key] -Compress)
+    $pattern = '^\s*' + [regex]::Escape($literal) + '\s*,?\s*$'
     $kept = @()
     foreach ($line in ($text -split "`r?`n")) {
-        if ($line -match '^\s*"workbench\.iconTheme"\s*:\s*"Veroxin Icons"\s*,?\s*$') { continue }
+        if ($line -match $pattern) { continue }
         $kept += $line
     }
     $updated = [regex]::Replace(($kept -join "`n"), ',(\s*})', '$1')
     if ($updated -ne $text) { [System.IO.File]::WriteAllText($path, $updated) }
-    Write-Host "VS Code icon theme reset in $path"
+    Write-Host "VS Code $($themeSettings[$key]) reset in $path"
+}
+
+function Get-SavedThemes($value) {
+    # Older backups stored a single icon theme string; newer ones store both themes.
+    $saved = @{}
+    if ($null -eq $value) { return $saved }
+    if ($value -is [System.Management.Automation.PSCustomObject]) {
+        foreach ($entry in $value.PSObject.Properties) { $saved[$entry.Name] = $entry.Value }
+    } else {
+        $saved['iconTheme'] = $value
+    }
+    return $saved
 }
 
 function Install-App {
@@ -243,12 +261,16 @@ function Install-Vscode {
     }
     foreach ($path in Get-SettingsPaths) {
         $text = if (Test-Path -LiteralPath $path) { [System.IO.File]::ReadAllText($path) } else { '' }
-        if (-not $previous.ContainsKey($path)) { $previous[$path] = Get-CurrentTheme $text }
-        Set-Theme $path $theme
+        $saved = Get-SavedThemes $(if ($previous.ContainsKey($path)) { $previous[$path] } else { $null })
+        foreach ($key in $themeKeys) {
+            if (-not $saved.ContainsKey($key)) { $saved[$key] = Get-CurrentTheme $text $key }
+            Set-Theme $path $key $themeValues[$key]
+        }
+        $previous[$path] = $saved
     }
     if ($backup) {
         New-Item -ItemType Directory -Path (Split-Path -Parent $backup) -Force | Out-Null
-        $previous | ConvertTo-Json -Depth 3 | Set-Content -Path $backup
+        $previous | ConvertTo-Json -Depth 4 | Set-Content -Path $backup
     }
 
     $source = Join-Path $root 'editors\vscode'
@@ -272,8 +294,12 @@ function Uninstall-Vscode {
     if ($backup -and (Test-Path -LiteralPath $backup)) {
         $previous = Get-Content -Raw $backup | ConvertFrom-Json
         foreach ($entry in $previous.PSObject.Properties) {
-            if ([string]::IsNullOrEmpty($entry.Value)) { Remove-Theme $entry.Name }
-            else { Set-Theme $entry.Name $entry.Value }
+            $saved = Get-SavedThemes $entry.Value
+            foreach ($key in $themeKeys) {
+                if (-not $saved.ContainsKey($key)) { continue }
+                if ([string]::IsNullOrEmpty($saved[$key])) { Remove-Theme $entry.Name $key }
+                else { Set-Theme $entry.Name $key $saved[$key] }
+            }
         }
         Remove-Item -LiteralPath $backup
     }

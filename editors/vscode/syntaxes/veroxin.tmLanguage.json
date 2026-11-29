@@ -5,12 +5,13 @@
   "patterns": [
     { "include": "#comments" },
     { "include": "#strings" },
+    { "include": "#function-tags" },
+    { "include": "#special" },
     { "include": "#directives" },
-    { "include": "#controls" },
+    { "include": "#conditions" },
     { "include": "#types" },
     { "include": "#booleans" },
     { "include": "#edits" },
-    { "include": "#function-tags" },
     { "include": "#calls" },
     { "include": "#numbers" },
     { "include": "#operators" },
@@ -26,13 +27,21 @@
       "name": "string.quoted.double.vex",
       "match": "\\\"(?:[^\\\"\\\\]|\\\\.)*\\\""
     },
-    "directives": {
-      "name": "keyword.control.directive.vex",
-      "match": "\\$(Global|Local|Include|Module)\\b|<MODULE>|!Manual!|%c|%t"
+    "function-tags": {
+      "name": "entity.name.function",
+      "match": "\\[/?FN\\s*:\\s*[A-Za-z_]\\w*"
     },
-    "controls": {
-      "name": "keyword.control.vex",
-      "match": "\\b(FN|IF|ELIF|ELSE|FOR|DO|PASS|BREAK|SKIP)\\b"
+    "special": {
+      "name": "constant.language.special",
+      "match": "\\[(?:value|type)\\]|\\(!-\\)|%t"
+    },
+    "directives": {
+      "name": "keyword.control.directive",
+      "match": "\\$(Global|Local|Include|Module)\\b|<MODULE>|!Manual!|%c"
+    },
+    "conditions": {
+      "name": "keyword.control.condition",
+      "match": "\\b(IF|ELIF|ELSE|FOR|DO|PASS|BREAK|SKIP)\\b|\\[/(?:IF|ELIF|ELSE|FOR)\\]"
     },
     "types": {
       "name": "storage.type.vex",
@@ -46,16 +55,14 @@
       "name": "keyword.other.edit.vex",
       "match": "@[A-Za-z_]\\w*"
     },
-    "function-tags": {
-      "match": "\\[(/)?FN\\s*:\\s*([A-Za-z_]\\w*)",
-      "captures": {
-        "1": { "name": "punctuation.definition.tag.vex" },
-        "2": { "name": "entity.name.function.vex" }
-      }
-    },
     "calls": {
-      "name": "entity.name.function.call.vex",
-      "match": "\\b([A-Za-z_]\\w*)(?=\\[)"
+      "patterns": [
+        { "name": "entity.name.function", "match": "\\bpsh(?=:)" },
+        {
+          "name": "entity.name.function",
+          "match": "\\b[A-Za-z_]\\w*(?=\\[(?!(?:value|type)\\b|@|\\())"
+        }
+      ]
     },
     "numbers": {
       "name": "constant.numeric.vex",
@@ -63,7 +70,7 @@
     },
     "operators": {
       "name": "keyword.operator.vex",
-      "match": "(==|!=|<=|>=|!<|>|<|&&|\\|\\||\\+|-|\\*|/|%|!)"
+      "match": "(==|!=|<=|>=|!<|\\+\\+|--|&&|\\|\\||[<>]|[+\\-*/%!])"
     },
     "punctuation": {
       "name": "punctuation.vex",
