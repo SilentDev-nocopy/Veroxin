@@ -1,10 +1,8 @@
 {
+  "extends": "seti",
   "iconDefinitions": {
     "vex": { "iconPath": "./veroxin-file.png" },
-    "vexcfg": { "iconPath": "./veroxin-vexcfg.png" },
-    "file": { "iconPath": "./generic-file.svg" },
-    "folder": { "iconPath": "./generic-folder.svg" },
-    "folderExpanded": { "iconPath": "./generic-folder-open.svg" }
+    "vexcfg": { "iconPath": "./veroxin-vexcfg.png" }
   },
   "fileExtensions": {
     "vex": "vex",
@@ -16,8 +14,5 @@
   "languageIds": {
     "vex": "vex",
     "vexcfg": "vexcfg"
-  },
-  "file": "file",
-  "folder": "folder",
-  "folderExpanded": "folderExpanded"
+  }
 }

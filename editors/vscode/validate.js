@@ -79,6 +79,9 @@ if (manifest) {
         const themeFile = path.join(root, themePath);
         if (!fs.existsSync(themeFile)) continue;
         const themeData = JSON.parse(fs.readFileSync(themeFile, 'utf8'));
+        if (themeData.extends !== 'seti') {
+            fail(`icon theme ${themePath} must extend the built-in Seti theme`);
+        }
         const definitions = themeData.iconDefinitions || {};
         for (const [name, definition] of Object.entries(definitions)) {
             const icon = path.resolve(path.dirname(themeFile), definition.iconPath || '');

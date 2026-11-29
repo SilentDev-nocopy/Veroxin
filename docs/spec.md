@@ -266,8 +266,9 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm6
   bracket/auto-closing configuration, snippets and the `veroxin.check`, `veroxin.build` and
   `veroxin.clean` commands. Commands save the active file and run the compiler in the integrated
   terminal; the binary comes from the `veroxin.executablePath` setting (default `veroxin`).
-- The extension contributes a **Veroxin Icons** file icon theme: `.vex` uses
-  `veroxin_vex_file_icon.ico`, `.vexcfg` (including `native.vexcfg`) uses
+- The extension contributes a **Veroxin Icons** file icon theme that extends the built-in **Seti**
+  theme: all non-Veroxin files keep their Seti icons, while `.vex` uses
+  `veroxin_vex_file_icon.ico` and `.vexcfg` (including `native.vexcfg`) uses
   `veroxin_vexcfg_icon.ico`. The elephant mascot is the extension marketplace icon.
 - `assets/linux/veroxin.xml` defines the `application/x-veroxin-source` and
   `application/x-veroxin-config` MIME types; `assets/linux/icons/` supplies the matching hicolor

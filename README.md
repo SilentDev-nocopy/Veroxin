@@ -93,8 +93,9 @@ install.bat 3       # everything
 
 Icon installation places the MIME definition and hicolor icons into `$XDG_DATA_HOME` on Unix, or
 the `.vex`/`.vexcfg` associations into `HKCU\Software\Classes` on Windows. Both enable the VS Code
-**Veroxin Icons** theme and install the bundled extension into the user profile, so no manual theme
-selection is needed. The previous theme is backed up and restored by the matching uninstaller.
+**Veroxin Icons** theme — based on the built-in **Seti** theme, so every other file keeps its Seti
+icon — and install the bundled extension into the user profile, so no manual theme selection is
+needed. The previous theme is backed up and restored by the matching uninstaller.
 
 ## Install / uninstall
 

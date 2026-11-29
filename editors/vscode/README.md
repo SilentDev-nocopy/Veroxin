@@ -6,8 +6,10 @@ Language support for Veroxin `.vex` files and `native.vexcfg` module metadata.
 
 - Syntax highlighting for Veroxin directives, bracket tags, types, operators, comments and calls.
 - Syntax highlighting for `native.vexcfg` metadata, including ABI type names.
-- A **Veroxin Icons** file icon theme: `.vex` gets `veroxin-file.png` and `.vexcfg` gets
-  `veroxin-vexcfg.png` (converted from the original `.ico` assets in `../../assets/icons/`).
+- A **Veroxin Icons** file icon theme based on VS Code's built-in **Seti** theme (`"extends": "seti"`):
+  every other file and folder keeps its Seti icon, while `.vex` gets `veroxin-file.png` and
+  `.vexcfg` gets `veroxin-vexcfg.png` (converted from the original `.ico` assets in
+  `../../assets/icons/`).
 - The elephant mascot is used as the extension marketplace icon (`icon.png`).
 - Bracket matching, auto-closing pairs and block comments (`#` … `/#`).
 - Snippets for modules, functions, declarations, module calls, `if`/`for` blocks and metadata.

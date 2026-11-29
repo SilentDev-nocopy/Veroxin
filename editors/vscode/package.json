@@ -1,7 +1,7 @@
 {
   "name": "veroxin",
   "displayName": "Veroxin Language Support",
-  "description": "Syntax highlighting, file icons, snippets, language configuration and CLI commands for Veroxin .vex and native.vexcfg files.",
+  "description": "Syntax highlighting, Seti-based file icons, snippets, language configuration and CLI commands for Veroxin .vex and native.vexcfg files.",
   "version": "0.1.0",
   "publisher": "veroxin",
   "license": "MIT",
