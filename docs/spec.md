@@ -1,9 +1,8 @@
 # Veroxin Language Specification
 
 Version: 0.1.0 (draft, MVP scope)
-Status: canonical. `language_syntax.txt`, `compiler_stuff.txt`, `vscode_syntax_coloring.txt`
-and `Untitled 1.ods` are historical design notes; where they disagree with this file,
-this file wins.
+Status: canonical. `language_syntax.txt`, `compiler_stuff.txt` and `vscode_syntax_coloring.txt`
+are historical design notes; where they disagree with this file, this file wins.
 
 ## 1. Principles
 
