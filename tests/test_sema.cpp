@@ -90,6 +90,17 @@ int main() {
     }
     {
         auto result = analyzeSource(
+            "[x:int=1]\n[FN:main]\nx[@type&value:flt=2.5]\n[/FN:main]\n");
+        check(hasCode(result, "ESEM020"),
+              "global type change inside a function is diagnosed");
+    }
+    {
+        auto result = analyzeSource(
+            "[x:int=1]\nx[@type&value:flt=2.5]\n[FN:main]\npsh:(x[value])\n[/FN:main]\n");
+        check(!result.diagnostics.hasErrors(), "global type change at file scope is allowed");
+    }
+    {
+        auto result = analyzeSource(
             "[FN:f, [{[a:int=1],[b:str=\"x\"]}]]\n[/FN:f]\nf[{2}]\n");
         check(!result.diagnostics.hasErrors(), "call with defaults passes");
         auto wrong = analyzeSource("[FN:f, [{[a:int=1]}]]\n[/FN:f]\nf[{\"x\"}]\n");

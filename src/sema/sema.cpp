@@ -404,6 +404,18 @@ private:
             error("ESEM006", "cannot change the value of a constant-value variable",
                   statement.location());
         }
+        const bool is_global =
+            current_scope_ == nullptr || current_scope_ == &globals_ ||
+            current_scope_->find(statement.name()) == current_scope_->end();
+        if (edits_type && is_global && !current_function_.empty()) {
+            // Functions are compiled against one fixed type per global, so a type change
+            // inside a function body could not be observed consistently by every caller.
+            error("ESEM020",
+                  "cannot change the type of global variable '" + statement.name() +
+                      "' inside a function",
+                  statement.location());
+            return;
+        }
 
         const ExprInfo source = checkExpression(statement.value(), true);
         TypeKind source_type = source.type;

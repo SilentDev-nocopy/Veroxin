@@ -111,8 +111,14 @@ private:
 
     bool lexPathMode() {
         const char c = peek();
-        if (std::isspace(static_cast<unsigned char>(c))) {
-            skipWhitespace();
+        if (c == '\n' || c == '\r') {
+            path_mode_ = false;
+            return false;
+        }
+        if (c == ' ' || c == '\t') {
+            while (peek() == ' ' || peek() == '\t') {
+                advance();
+            }
             return true;
         }
         if (c == ',') {

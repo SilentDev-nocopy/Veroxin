@@ -66,6 +66,23 @@ int main() {
         check(result.tokens[1].value == "/home/user/a.vex", "path value preserved");
     }
     {
+        auto result = vx::lexer::lex("$Include helper.vex\npsh:(\"x\")", "test.vex");
+        check(!result.diagnostics.hasErrors(), "include path stops at the newline");
+        check(kinds(result.tokens,
+                    {TokenKind::DollarInclude, TokenKind::Path, TokenKind::Print,
+                     TokenKind::LParen, TokenKind::String, TokenKind::RParen, TokenKind::End}),
+              "statement after include is lexed normally");
+    }
+    {
+        auto result = vx::lexer::lex("$Module SDL\nSDL[init[]]", "test.vex");
+        check(!result.diagnostics.hasErrors(), "module path stops at the newline");
+        check(kinds(result.tokens,
+                    {TokenKind::DollarModule, TokenKind::Path, TokenKind::Identifier,
+                     TokenKind::LBracket, TokenKind::Identifier, TokenKind::LBracket,
+                     TokenKind::RBracket, TokenKind::RBracket, TokenKind::End}),
+              "module call after module directive is lexed normally");
+    }
+    {
         auto result = vx::lexer::lex("\"a\\nb\"", "test.vex");
         check(!result.diagnostics.hasErrors(), "string lexes without errors");
         check(result.tokens[0].value == "a\nb", "string escapes decoded");

@@ -522,24 +522,30 @@ private:
                 }
                 if (comparison) {
                     llvm::Value* result = nullptr;
-                    if (op == "==") result = builder_.CreateICmpEQ(lhs, rhs, "eq");
-                    else if (op == "!=") result = builder_.CreateICmpNE(lhs, rhs, "ne");
-                    else if (common == TypeKind::Flt) {
-                        if (op == "<" || op == "!>") {
+                    if (common == TypeKind::Flt) {
+                        if (op == "==") {
+                            result = builder_.CreateFCmpOEQ(lhs, rhs, "eq");
+                        } else if (op == "!=") {
+                            result = builder_.CreateFCmpONE(lhs, rhs, "ne");
+                        } else if (op == "<") {
                             result = builder_.CreateFCmpOLT(lhs, rhs, "lt");
-                        } else if (op == ">" || op == "!<") {
+                        } else if (op == ">") {
                             result = builder_.CreateFCmpOGT(lhs, rhs, "gt");
-                        } else if (op == "<=") {
+                        } else if (op == "<=" || op == "!>") {
                             result = builder_.CreateFCmpOLE(lhs, rhs, "le");
                         } else {
                             result = builder_.CreateFCmpOGE(lhs, rhs, "ge");
                         }
                     } else {
-                        if (op == "<" || op == "!>") {
+                        if (op == "==") {
+                            result = builder_.CreateICmpEQ(lhs, rhs, "eq");
+                        } else if (op == "!=") {
+                            result = builder_.CreateICmpNE(lhs, rhs, "ne");
+                        } else if (op == "<") {
                             result = builder_.CreateICmpSLT(lhs, rhs, "lt");
-                        } else if (op == ">" || op == "!<") {
+                        } else if (op == ">") {
                             result = builder_.CreateICmpSGT(lhs, rhs, "gt");
-                        } else if (op == "<=") {
+                        } else if (op == "<=" || op == "!>") {
                             result = builder_.CreateICmpSLE(lhs, rhs, "le");
                         } else {
                             result = builder_.CreateICmpSGE(lhs, rhs, "ge");
@@ -562,6 +568,10 @@ private:
     }
 
     void generateStatement(const Stmt& statement) {
+        // BREAK/SKIP terminate their block; later statements are unreachable.
+        if (hasTerminator()) {
+            return;
+        }
         switch (statement.kind()) {
             case Stmt::Kind::Decl:
                 generateDeclaration(static_cast<const ast::DeclStmt&>(statement));
@@ -659,9 +669,20 @@ private:
         }
         llvm::Value* converted = coerce(source_ir, source_type, target_type);
         if (edits_type && target_type != variable->type) {
-            llvm::AllocaInst* slot = createAlloca(target_type, assignment.name());
-            builder_.CreateStore(converted, slot);
-            locals_[assignment.name()] = Variable{slot, target_type};
+            auto global = globals_.find(assignment.name());
+            if (global != globals_.end() && &global->second == variable) {
+                auto* replacement = new llvm::GlobalVariable(
+                    module_, llvmType(target_type), false,
+                    llvm::GlobalValue::ExternalLinkage,
+                    llvm::Constant::getNullValue(llvmType(target_type)),
+                    assignment.name());
+                builder_.CreateStore(converted, replacement);
+                global->second = Variable{replacement, target_type};
+            } else {
+                llvm::AllocaInst* slot = createAlloca(target_type, assignment.name());
+                builder_.CreateStore(converted, slot);
+                locals_[assignment.name()] = Variable{slot, target_type};
+            }
         } else {
             builder_.CreateStore(converted, variable->storage);
         }

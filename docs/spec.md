@@ -97,6 +97,9 @@ function's type is planned for a future version.
   be convertible.
 - `n[@type:int=1]` changes only the type and converts the stored value.
 - `n[@type&value:flt=3.1]` changes both. `&` combines edit operations.
+- The type of a global variable can only be changed at file scope; a `@type` edit on a
+  global inside a function is an error (`ESEM020`). Every function is compiled against one
+  fixed type per global.
 - A value or type can be copied from another variable: `b[@value:[a]]`,
   `b[@type:[a]]`, `b[@type&value:int=[a]]`. When the source is a variable reference in
   brackets, the type annotation is omitted and the target keeps its declared type. Copying
@@ -303,7 +306,8 @@ path:line:column: note: additional context
 
 Codes are grouped by phase: `ECLI*` command line, `ELEX*` lexer, `EPAR*` parser,
 `ESEM*` semantic analysis (`ESEM017` private native helper, `ESEM018` unknown module call
-target, `ESEM019` invalid module-call arguments), `EMOD*` module loading/metadata,
+target, `ESEM019` invalid module-call arguments, `ESEM020` global type change inside a
+function), `EMOD*` module loading/metadata,
 `EBLD*` build/driver (`EBLD007` missing native library, `EBLD008` application icon resource
 or launcher failure). All diagnostics of a phase are
 reported together; the compiler exits with status 1 for diagnostics and 2 for internal

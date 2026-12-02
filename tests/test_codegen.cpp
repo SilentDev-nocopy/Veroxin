@@ -84,6 +84,16 @@ int main() {
         check(contains(ir, "sitofp") || contains(ir, "fptosi"), "type conversion emitted");
     }
     {
+        const std::string ir = generate(
+            "[FN:main]\n[a:flt=1.5]\n[IF: a[value] == 1.5 [DO: PASS]] [/IF]\n"
+            "[IF: a[value] !< 1.5 [DO: PASS]] [/IF]\n[/FN:main]\n",
+            "x86_64-unknown-linux-gnu");
+        check(!ir.empty(), "float comparison IR generated");
+        check(contains(ir, "fcmp oeq"), "float equality uses fcmp");
+        check(contains(ir, "fcmp oge"), "not-less uses >= for floats");
+        check(!contains(ir, "icmp eq double"), "float equality does not use icmp");
+    }
+    {
         check(vx::build::tripleFor("linux-x64") == "x86_64-unknown-linux-gnu",
               "linux-x64 triple");
         check(vx::build::tripleFor("linux-arm64") == "aarch64-unknown-linux-gnu",

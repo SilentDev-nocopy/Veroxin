@@ -61,6 +61,23 @@ set_tests_properties(hello_desktop_launcher PROPERTIES
     DEPENDS cli_build_hello
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 
+add_test(NAME cli_build_break_dead_code COMMAND veroxin build tests/fixtures/break_dead_code.vex)
+set_tests_properties(cli_build_break_dead_code PROPERTIES
+    PASS_REGULAR_EXPRESSION "build: OK"
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+add_test(NAME break_dead_code_output COMMAND "${CMAKE_SOURCE_DIR}/build/break_dead_code")
+set_tests_properties(break_dead_code_output PROPERTIES
+    PASS_REGULAR_EXPRESSION "done"
+    FAIL_REGULAR_EXPRESSION "99"
+    DEPENDS cli_build_break_dead_code)
+
+add_test(NAME cli_clean_break_dead_code COMMAND veroxin clean tests/fixtures/break_dead_code.vex)
+set_tests_properties(cli_clean_break_dead_code PROPERTIES
+    PASS_REGULAR_EXPRESSION "clean: OK"
+    DEPENDS break_dead_code_output
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
 add_test(NAME cli_build_unknown_target COMMAND veroxin build examples/hello.vex -t unknown)
 set_tests_properties(cli_build_unknown_target PROPERTIES
     FAIL_REGULAR_EXPRESSION "EBLD002"

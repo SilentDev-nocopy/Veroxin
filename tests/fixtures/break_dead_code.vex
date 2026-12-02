@@ -1,0 +1,5 @@
+[FN:main]
+[i:int=0]
+[FOR: i[value] ++1 3 [DO: psh:(i[value]) BREAK psh:(99)]] [/FOR]
+psh:("done")
+[/FN:main]
