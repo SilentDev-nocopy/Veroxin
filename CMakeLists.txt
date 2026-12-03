@@ -7,6 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(LLVM REQUIRED CONFIG)
 message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
+if(LLVM_VERSION_MAJOR VERSION_LESS 18)
+    message(FATAL_ERROR
+        "Veroxin requires LLVM 18 or newer; found ${LLVM_PACKAGE_VERSION}.")
+endif()
 
 add_library(veroxin_core STATIC
     src/diag/diagnostic.cpp

@@ -13,7 +13,7 @@ repository root are historical design notes.
 
 ## Requirements
 
-- LLVM 23 development files
+- LLVM 18 or newer development files (tested with LLVM 18 and 23)
 - CMake 3.20 or newer
 - A C++20 compiler and a `clang` executable on `PATH` (`clang` assembles and links Veroxin
   programs)
@@ -115,9 +115,9 @@ matching uninstaller.
 
 ## CI
 
-GitHub Actions builds the project with LLVM 23 on `ubuntu-24.04`, runs all CTest cases, performs a
-native module build smoke test, checks the asset layout and shell script syntax, and validates the
-extension with `node editors/vscode/validate.js`.
+GitHub Actions builds the project with LLVM 18 and LLVM 23 on `ubuntu-24.04`, runs all CTest
+cases, performs a native module build smoke test, checks the asset layout and shell script syntax,
+and validates the extension with `node editors/vscode/validate.js`.
 
 ## Project status
 

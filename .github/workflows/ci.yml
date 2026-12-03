@@ -63,6 +63,39 @@ jobs:
           build/veroxin --verbose build tests/fixtures/native_module_app.vex
           ./build/native_module_app
 
+  compiler-llvm18:
+    name: Build and test compiler (LLVM 18)
+    runs-on: ubuntu-24.04
+    env:
+      LLVM_BIN: /usr/lib/llvm-18/bin
+      LLVM_CMAKE: /usr/lib/llvm-18/lib/cmake/llvm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM 18, clang and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-18-dev clang-18 cmake
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          -DLLVM_DIR="$LLVM_CMAKE"
+
+      - name: Build
+        run: cmake --build build -j2
+
+      - name: Test
+        run: |
+          export PATH="$LLVM_BIN:$PATH"
+          ctest --test-dir build --output-on-failure
+
+      - name: Verbose native build smoke test
+        run: |
+          export PATH="$LLVM_BIN:$PATH"
+          build/veroxin --verbose build tests/fixtures/native_module_app.vex
+          ./build/native_module_app
+
   vscode-extension:
     name: Validate VS Code extension
     runs-on: ubuntu-latest

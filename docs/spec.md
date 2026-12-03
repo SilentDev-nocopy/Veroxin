@@ -291,9 +291,9 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm6
 - `node editors/vscode/validate.js` checks all JSON manifests, grammar references, scope names,
   icon and color theme paths, the Veroxin palette and command registrations; this runs in CI
   without installing extension dependencies.
-- `.github/workflows/ci.yml` configures and builds the compiler with LLVM 23, runs the full CTest
-  suite plus a native-module build smoke test, checks the asset layout and shell syntax, and
-  validates the extension on pushes and pull requests to `master`/`main`.
+- `.github/workflows/ci.yml` configures and builds the compiler with LLVM 18 and LLVM 23, runs the
+  full CTest suite plus a native-module build smoke test, checks the asset layout and shell syntax,
+  and validates the extension on pushes and pull requests to `master`/`main`.
 
 ## 13. Diagnostics
 

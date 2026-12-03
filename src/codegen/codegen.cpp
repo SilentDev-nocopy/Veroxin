@@ -2,6 +2,7 @@
 
 #include "ast/native_abi.hpp"
 
+#include <llvm/Config/llvm-config.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
@@ -71,7 +72,11 @@ class Generator {
 public:
     Generator(const ast::Program& program, const std::string& triple)
         : program_(program), module_("veroxin", context_), builder_(context_) {
+#if LLVM_VERSION_MAJOR >= 21
         module_.setTargetTriple(llvm::Triple(triple));
+#else
+        module_.setTargetTriple(triple);
+#endif
     }
 
     CodegenResult run() {
@@ -816,7 +821,7 @@ private:
 
     bool hasTerminator() const {
         llvm::BasicBlock* block = builder_.GetInsertBlock();
-        return block != nullptr && block->hasTerminator();
+        return block != nullptr && !block->empty() && block->back().isTerminator();
     }
 
     void terminateWith(llvm::BasicBlock* target) {
