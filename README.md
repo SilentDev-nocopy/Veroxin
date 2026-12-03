@@ -84,6 +84,10 @@ uninstall.bat 2     # remove only the icons and restore the previous VS Code the
 uninstall.bat 3     # remove everything
 ```
 
+If an older release installed the compiler as `veroxin`, remove the leftover symlink and stale
+build artifacts with `legacy/remove-legacy.sh`. On Windows, delete
+`%LOCALAPPDATA%\Veroxin\bin\veroxin.exe` manually.
+
 ## Editor support
 
 The bundled VS Code extension in `editors/vscode/` provides syntax highlighting, snippets and

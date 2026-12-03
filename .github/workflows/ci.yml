@@ -29,10 +29,12 @@ jobs:
           test -f uninstall.sh
           test -f install.bat
           test -f uninstall.bat
+          test -f legacy/remove-legacy.sh
           grep -q 'VEROXIN_PS_BLOCK_BEGIN' install.bat
           grep -q 'install.bat' uninstall.bat
           bash -n install.sh
           bash -n uninstall.sh
+          bash -n legacy/remove-legacy.sh
           ./install.sh --help
           ./uninstall.sh --help
 
