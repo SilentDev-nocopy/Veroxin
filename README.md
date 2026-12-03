@@ -13,8 +13,13 @@ repository root are historical design notes.
 
 ## Requirements
 
-- LLVM 23
-- A `clang` executable on `PATH` (used to assemble and link Veroxin programs)
+- LLVM 23 development files
+- CMake 3.20 or newer
+- A C++20 compiler and a `clang` executable on `PATH` (`clang` assembles and links Veroxin
+  programs)
+
+The installers check for these tools and include download links in their error messages if
+something is missing.
 
 ## Build and test
 
@@ -39,9 +44,31 @@ build/veroxin clean examples/hello.vex  # remove generated artifacts
 
 ## Install / uninstall
 
-After building, the app installer places `veroxin` in `VEROXIN_INSTALL_DIR` (Unix default:
-`~/.local/bin`; Windows default: `%LOCALAPPDATA%\Veroxin\bin`) and adds it to the user PATH. The
-matching uninstaller accepts the same three choices and removes only what it installed:
+Modes 1 and 3 build the compiler in Release mode before installing it; mode 2 only installs the
+icons and VS Code themes. Set `VEROXIN_SKIP_BUILD=1` to install an already built binary without
+rebuilding.
+
+Unix (Linux/macOS):
+
+```sh
+./install.sh        # interactive menu (Enter = 3)
+./install.sh 1      # build and install only the compiler app (veroxin symlink)
+./install.sh 2      # install only the icons (file manager + VS Code)
+./install.sh 3      # build and install everything
+```
+
+Windows:
+
+```bat
+install.bat         # interactive menu (Enter = 3)
+install.bat 1       # build and install only the compiler executable
+install.bat 2       # install only the icons (file manager + VS Code)
+install.bat 3       # build and install everything
+```
+
+The app installer places `veroxin` in `VEROXIN_INSTALL_DIR` (Unix default: `~/.local/bin`;
+Windows default: `%LOCALAPPDATA%\Veroxin\bin`) and adds it to the user PATH. The matching
+uninstaller accepts the same three choices and removes only what it installed:
 
 ```sh
 ./uninstall.sh      # interactive menu (Enter = 3)
@@ -74,26 +101,8 @@ The original artwork lives in `assets/` (see [`assets/README.md`](assets/README.
   to the executable, while Windows builds embed `assets/icons/veroxin_elephant_mascot.ico` in the
   executable via `llvm-rc`.
 
-Both platforms share the same three-choice installer; pressing **Enter** selects option 3
-(everything). Pass `1`, `2` or `3` as an argument to skip the menu.
-
-Unix (Linux/macOS):
-
-```sh
-./install.sh        # interactive menu (Enter = 3)
-./install.sh 1      # only the compiler app (veroxin symlink)
-./install.sh 2      # only the icons (file manager + VS Code)
-./install.sh 3      # everything
-```
-
-Windows:
-
-```bat
-install.bat         # interactive menu (Enter = 3)
-install.bat 1       # only the compiler executable
-install.bat 2       # only the icons (file manager + VS Code)
-install.bat 3       # everything
-```
+The same three-choice installer handles these icons; see
+[Install / uninstall](#install--uninstall) for its commands and options.
 
 Icon installation writes the MIME definition and hicolor icons to `$XDG_DATA_HOME` on Unix, or the
 `.vex`/`.vexcfg` associations to `HKCU\Software\Classes` on Windows. The installers also enable the

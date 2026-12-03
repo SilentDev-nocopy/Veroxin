@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Install Veroxin components for the current user.
 #   ./install.sh    -> interactive choice
-#   ./install.sh 1  -> compiler app only
+#   ./install.sh 1  -> build and install the compiler app only
 #   ./install.sh 2  -> icons only (file manager + VS Code)
-#   ./install.sh 3  -> everything
+#   ./install.sh 3  -> build and install everything
+# Set VEROXIN_SKIP_BUILD=1 to install an already built binary without rebuilding.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-binary="$script_dir/build/veroxin"
+build_dir="$script_dir/build"
+binary="$build_dir/veroxin"
 install_dir="${VEROXIN_INSTALL_DIR:-$HOME/.local/bin}"
 source_dir="$script_dir/assets/linux"
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -18,12 +20,13 @@ usage() {
     cat <<EOF
 Usage: $0 [1|2|3]
 
-  1, app    install only the Veroxin compiler symlink
+  1, app    build and install only the Veroxin compiler symlink
   2, icons  install only the file-manager and VS Code icons
-  3, all    install both (default when Enter is pressed)
+  3, all    build and install both (default when Enter is pressed)
   -h        show this help
 
 VEROXIN_INSTALL_DIR overrides the symlink directory (default: ~/.local/bin).
+VEROXIN_SKIP_BUILD=1 skips the build step for app and all modes.
 EOF
 }
 
@@ -45,9 +48,9 @@ esac
 
 if [[ -z "$mode" ]]; then
     echo "What would you like to install?"
-    echo "  1) app only (compiler symlink)"
+    echo "  1) app only (build + compiler symlink)"
     echo "  2) icons only (file manager + VS Code)"
-    echo "  3) everything (default)"
+    echo "  3) everything (default, builds the compiler)"
     choice=""
     read -r -p "Choice [1-3, Enter=3]: " choice || true
     case "$choice" in
@@ -61,10 +64,54 @@ if [[ -z "$mode" ]]; then
     esac
 fi
 
+build_download_links() {
+    printf '%s\n' \
+        '    CMake: https://cmake.org/download/' \
+        '    LLVM and clang: https://llvm.org/downloads/' \
+        '    C++20 compiler (GCC): https://gcc.gnu.org/'
+}
+
+build_app() {
+    if [[ "${VEROXIN_SKIP_BUILD:-0}" == "1" ]]; then
+        echo "Skipping build (VEROXIN_SKIP_BUILD=1)"
+        return
+    fi
+    echo "Building Veroxin (Release)..."
+    if ! command -v cmake >/dev/null 2>&1; then
+        echo "error: cmake was not found on PATH; download it from https://cmake.org/download/" >&2
+        exit 1
+    fi
+    local compiler=""
+    local candidate=""
+    for candidate in c++ g++ clang++; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            compiler="$candidate"
+            break
+        fi
+    done
+    if [[ -z "$compiler" ]]; then
+        echo "error: no C++20 compiler found (c++, g++ or clang++)" >&2
+        echo "Download one of:" >&2
+        build_download_links >&2
+        exit 1
+    fi
+    if ! cmake -S "$script_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release; then
+        echo "error: CMake configuration failed; LLVM development files may be missing." >&2
+        echo "Download the required tools from:" >&2
+        build_download_links >&2
+        exit 1
+    fi
+    if ! cmake --build "$build_dir" --target veroxin; then
+        echo "error: the Veroxin compiler failed to build." >&2
+        echo "Download the required tools from:" >&2
+        build_download_links >&2
+        exit 1
+    fi
+}
+
 install_app() {
     if [[ ! -x "$binary" ]]; then
-        echo "error: $binary not found; build first with:" >&2
-        echo "  cmake -S . -B build && cmake --build build" >&2
+        echo "error: $binary not found; run without VEROXIN_SKIP_BUILD=1 to build it" >&2
         exit 1
     fi
     mkdir -p "$install_dir"
@@ -283,9 +330,9 @@ PY
 }
 
 case "$mode" in
-    app ) install_app ;;
+    app ) build_app; install_app ;;
     icons ) install_icons ;;
-    all ) install_app; install_icons ;;
+    all ) build_app; install_app; install_icons ;;
     vscode-install ) vscode_config install ;;
     vscode-uninstall ) vscode_config uninstall ;;
 esac

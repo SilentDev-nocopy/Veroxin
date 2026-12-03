@@ -17,9 +17,9 @@ goto help_error
 
 :menu
 echo What would you like to install?
-echo   1) app only (compiler exe)
+echo   1) app only (build + compiler exe)
 echo   2) icons only (file manager + VS Code)
-echo   3) everything (default)
+echo   3) everything (default, builds the compiler)
 set "CHOICE="
 set /p "CHOICE=Choice [1-3, Enter=3]: "
 if "%CHOICE%"=="" goto mode_all
@@ -47,12 +47,13 @@ goto run
 :help
 echo Usage: install.bat [1^|2^|3]
 echo.
-echo   1, app    install only the Veroxin compiler executable
+echo   1, app    build and install only the Veroxin compiler executable
 echo   2, icons  install only the file-manager and VS Code icons
-echo   3, all    install both (default when Enter is pressed)
+echo   3, all    build and install both (default when Enter is pressed)
 echo   -h        show this help
 echo.
 echo VEROXIN_INSTALL_DIR overrides the destination directory (default: %%LOCALAPPDATA%%\Veroxin\bin).
+echo VEROXIN_SKIP_BUILD=1 skips the build step for app and all modes.
 exit /b 0
 
 :help_error
@@ -164,11 +165,56 @@ function Get-SavedThemes($value) {
     return $saved
 }
 
+function Write-BuildDownloadLinks {
+    Write-Host "Download the required tools from:"
+    Write-Host "  CMake: https://cmake.org/download/"
+    Write-Host "  LLVM and clang: https://llvm.org/downloads/"
+    Write-Host "  Visual Studio Build Tools (C++): https://visualstudio.microsoft.com/downloads/"
+}
+
+function Invoke-Build {
+    if ($env:VEROXIN_SKIP_BUILD -eq '1') {
+        Write-Host "Skipping build (VEROXIN_SKIP_BUILD=1)"
+        return
+    }
+    Write-Host "Building Veroxin (Release)..."
+    $cmake = Get-Command cmake -ErrorAction SilentlyContinue
+    if (-not $cmake) {
+        Write-Host "error: cmake was not found on PATH" -ForegroundColor Red
+        Write-Host "Download CMake from: https://cmake.org/download/"
+        throw "Missing build dependency: cmake"
+    }
+    $buildDir = Join-Path $root 'build'
+    & $cmake.Source -S $root -B $buildDir -DCMAKE_BUILD_TYPE=Release
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "error: CMake configuration failed; LLVM development files or a C++ compiler may be missing." -ForegroundColor Red
+        Write-BuildDownloadLinks
+        throw "CMake configuration failed"
+    }
+    & $cmake.Source --build $buildDir --target veroxin --config Release
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "error: the Veroxin compiler failed to build." -ForegroundColor Red
+        Write-BuildDownloadLinks
+        throw "Build failed"
+    }
+}
+
+function Get-BuiltExe {
+    foreach ($candidate in @(
+        (Join-Path $root 'build\veroxin.exe'),
+        (Join-Path $root 'build\Release\veroxin.exe'),
+        (Join-Path $root 'build\Debug\veroxin.exe'),
+        (Join-Path $root 'build\veroxin')
+    )) {
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    return $null
+}
+
 function Install-App {
-    $exe = Join-Path $root 'build\veroxin.exe'
-    if (-not (Test-Path -LiteralPath $exe)) { $exe = Join-Path $root 'build\veroxin' }
-    if (-not (Test-Path -LiteralPath $exe)) {
-        throw "Compiler not found at $exe; build first with: cmake -S . -B build && cmake --build build"
+    $exe = Get-BuiltExe
+    if (-not $exe) {
+        throw "Compiler not found in $root\build; run without VEROXIN_SKIP_BUILD=1 to build it"
     }
     New-Item -ItemType Directory -Path $installDir -Force | Out-Null
     Copy-Item -LiteralPath $exe -Destination (Join-Path $installDir 'veroxin.exe') -Force
@@ -314,9 +360,9 @@ function Uninstall-Vscode {
 
 if ($action -eq 'install') {
     switch ($mode) {
-        'app'   { Install-App }
+        'app'   { Invoke-Build; Install-App }
         'icons' { Install-FileIcons; Install-Vscode }
-        'all'   { Install-App; Install-FileIcons; Install-Vscode }
+        'all'   { Invoke-Build; Install-App; Install-FileIcons; Install-Vscode }
         default { throw "Unknown mode: $mode" }
     }
 } else {
