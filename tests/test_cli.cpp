@@ -37,19 +37,19 @@ bool has_code(const vx::cli::ParseResult& result, const std::string& code) {
 
 int main() {
     {
-        auto result = parse_args({"veroxin", "version"});
+        auto result = parse_args({"vxc", "version"});
         check(!result.diagnostics.hasErrors(), "version has no errors");
         check(result.options && result.options->command == vx::cli::Command::Version,
               "version command recognized");
     }
     {
-        auto result = parse_args({"veroxin", "build", "examples/hello.vex", "-t", "linux-x64"});
+        auto result = parse_args({"vxc", "build", "examples/hello.vex", "-t", "linux-x64"});
         check(!result.diagnostics.hasErrors(), "build with target has no errors");
         check(result.options && result.options->path == "examples/hello.vex", "path parsed");
         check(result.options && result.options->target == "linux-x64", "target parsed");
     }
     {
-        auto result = parse_args({"veroxin", "--verbose", "check"});
+        auto result = parse_args({"vxc", "--verbose", "check"});
         check(!result.diagnostics.hasErrors(), "verbose check has no errors");
         check(result.options && result.options->verbose, "verbose flag parsed");
         check(result.options && result.options->command == vx::cli::Command::Check,
@@ -57,23 +57,23 @@ int main() {
         check(result.options && result.options->path.empty(), "default path is empty");
     }
     {
-        auto result = parse_args({"veroxin", "build", "-t"});
+        auto result = parse_args({"vxc", "build", "-t"});
         check(has_code(result, "ECLI003"), "missing target value is diagnosed");
     }
     {
-        auto result = parse_args({"veroxin", "frobnicate"});
+        auto result = parse_args({"vxc", "frobnicate"});
         check(has_code(result, "ECLI001"), "unknown command is diagnosed");
     }
     {
-        auto result = parse_args({"veroxin", "check", "a.vex", "b.vex"});
+        auto result = parse_args({"vxc", "check", "a.vex", "b.vex"});
         check(has_code(result, "ECLI004"), "extra positional argument is diagnosed");
     }
     {
-        auto result = parse_args({"veroxin", "check", "a.vex", "-t", "linux-x64"});
+        auto result = parse_args({"vxc", "check", "a.vex", "-t", "linux-x64"});
         check(has_code(result, "ECLI007"), "target on check is diagnosed");
     }
     {
-        auto result = parse_args({"veroxin"});
+        auto result = parse_args({"vxc"});
         check(has_code(result, "ECLI005"), "missing command is diagnosed");
     }
     {

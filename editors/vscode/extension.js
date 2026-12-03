@@ -27,7 +27,7 @@ async function run(command) {
     }
     const executable = vscode.workspace
         .getConfiguration('veroxin')
-        .get('executablePath', 'veroxin');
+        .get('executablePath', 'vxc');
     const file = editor.document.uri.fsPath;
     const term = getTerminal();
     term.show();

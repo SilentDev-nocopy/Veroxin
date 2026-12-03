@@ -11,7 +11,7 @@ The compiler always looks for a .vex file named "main.vex".
 LLVM will be used to translate the code into machine code.
 The required LLVM files will be downloaded to the compiler_folder directory inside the .vex target file folder.
 It is not designed for speed; instead, it aims to make the compilation process almost readable. Except for the first compilation, the minimum compilation time will be at least 3 seconds.
-On Linux, to use Veroxin, simply download it from GitHub into any folder and run the install.sh file. It will create a symlink to the compiler executable, allowing the veroxin command to be used from any directory. The compiler will use the shared Modules directory to locate imported modules.
+On Linux, to use Veroxin, simply download it from GitHub into any folder and run the install.sh file. It will create a symlink to the compiler executable, allowing the vxc command to be used from any directory. The compiler will use the shared Modules directory to locate imported modules.
 
 
 language folder system:
@@ -23,15 +23,15 @@ language folder system:
 
 
 Usage:
-    veroxin version -> Displays the compiler's and language's names and version numbers.
+    vxc version -> Displays the compiler's and language's names and version numbers.
     From the directory containing the .vex file:
-        veroxin build -t linux-x64  # Other targets: linux-arm64, windows-x64, windows-arm64, macos-arm64, macos-x64. If no target is specified, the app is built for the current OS.
-        veroxin check -> Checks the specified file for errors.
-        veroxin clean -> Removes all files and folders created during compilation, leaving only the built application.
+        vxc build -t linux-x64  # Other targets: linux-arm64, windows-x64, windows-arm64, macos-arm64, macos-x64. If no target is specified, the app is built for the current OS.
+        vxc check -> Checks the specified file for errors.
+        vxc clean -> Removes all files and folders created during compilation, leaving only the built application.
 
 
     From another directory:
-        veroxin build filepath -t targets
-        veroxin check filepath -> Checks the specified file for errors.
-        veroxin clean filepath
+        vxc build filepath -t targets
+        vxc check filepath -> Checks the specified file for errors.
+        vxc clean filepath
         

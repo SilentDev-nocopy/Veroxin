@@ -32,14 +32,14 @@ ctest --test-dir build --output-on-failure
 ## Usage
 
 ```sh
-build/veroxin version  # print the compiler version
-build/veroxin --help  # show the available commands
-build/veroxin check examples/hello.vex  # parse and type-check a program
-build/veroxin build examples/hello.vex  # emit IR, link and produce an executable
+build/vxc version  # print the compiler version
+build/vxc --help  # show the available commands
+build/vxc check examples/hello.vex  # parse and type-check a program
+build/vxc build examples/hello.vex  # emit IR, link and produce an executable
 ./build/hello  # run the built program
-build/veroxin build examples/sdl_app.vex  # build the SDL3 example
+build/vxc build examples/sdl_app.vex  # build the SDL3 example
 SDL_VIDEODRIVER=dummy ./build/sdl_app  # run it with a headless video driver
-build/veroxin clean examples/hello.vex  # remove generated artifacts
+build/vxc clean examples/hello.vex  # remove generated artifacts
 ```
 
 ## Install / uninstall
@@ -52,7 +52,7 @@ Unix (Linux/macOS):
 
 ```sh
 ./install.sh        # interactive menu (Enter = 3)
-./install.sh 1      # build and install only the compiler app (veroxin symlink)
+./install.sh 1      # build and install only the compiler app (vxc symlink)
 ./install.sh 2      # install only the icons (file manager + VS Code)
 ./install.sh 3      # build and install everything
 ```
@@ -66,7 +66,7 @@ install.bat 2       # install only the icons (file manager + VS Code)
 install.bat 3       # build and install everything
 ```
 
-The app installer places `veroxin` in `VEROXIN_INSTALL_DIR` (Unix default: `~/.local/bin`;
+The app installer places `vxc` in `VEROXIN_INSTALL_DIR` (Unix default: `~/.local/bin`;
 Windows default: `%LOCALAPPDATA%\Veroxin\bin`) and adds it to the user PATH. The matching
 uninstaller accepts the same three choices and removes only what it installed:
 
@@ -88,7 +88,7 @@ uninstall.bat 3     # remove everything
 
 The bundled VS Code extension in `editors/vscode/` provides syntax highlighting, snippets and
 Check/Build/Clean commands for `.vex` files, along with highlighting for `native.vexcfg`. Set
-`veroxin.executablePath` to the compiler binary (default: `veroxin`). See
+`veroxin.executablePath` to the compiler binary (default: `vxc`). See
 [`editors/vscode/README.md`](editors/vscode/README.md) for packaging and development steps.
 
 ## Icons and desktop integration
@@ -125,8 +125,8 @@ Veroxin is developed in phases:
 
 - **Phases 0-4 are complete.** The project includes the specification, examples, CMake build,
   CLI, diagnostics, lexer, parser, AST, semantic analysis and LLVM code generation with tests.
-  `veroxin check` parses and type-checks `.vex` files; `veroxin build` emits LLVM IR into
-  `build/`, links it with `clang` and produces a runnable executable; `veroxin clean` removes
+  `vxc check` parses and type-checks `.vex` files; `vxc build` emits LLVM IR into
+  `build/`, links it with `clang` and produces a runnable executable; `vxc clean` removes
   those artifacts.
 - **Phase 5 is complete.** `$Include` and `$Module` are resolved before semantic analysis, with
   cycle detection and `<MODULE>` export filtering. Module functions are called as

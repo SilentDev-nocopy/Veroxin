@@ -191,7 +191,7 @@ function Invoke-Build {
         Write-BuildDownloadLinks
         throw "CMake configuration failed"
     }
-    & $cmake.Source --build $buildDir --target veroxin --config Release
+    & $cmake.Source --build $buildDir --target vxc --config Release
     if ($LASTEXITCODE -ne 0) {
         Write-Host "error: the Veroxin compiler failed to build." -ForegroundColor Red
         Write-BuildDownloadLinks
@@ -201,10 +201,10 @@ function Invoke-Build {
 
 function Get-BuiltExe {
     foreach ($candidate in @(
-        (Join-Path $root 'build\veroxin.exe'),
-        (Join-Path $root 'build\Release\veroxin.exe'),
-        (Join-Path $root 'build\Debug\veroxin.exe'),
-        (Join-Path $root 'build\veroxin')
+        (Join-Path $root 'build\vxc.exe'),
+        (Join-Path $root 'build\Release\vxc.exe'),
+        (Join-Path $root 'build\Debug\vxc.exe'),
+        (Join-Path $root 'build\vxc')
     )) {
         if (Test-Path -LiteralPath $candidate) { return $candidate }
     }
@@ -217,7 +217,7 @@ function Install-App {
         throw "Compiler not found in $root\build; run without VEROXIN_SKIP_BUILD=1 to build it"
     }
     New-Item -ItemType Directory -Path $installDir -Force | Out-Null
-    Copy-Item -LiteralPath $exe -Destination (Join-Path $installDir 'veroxin.exe') -Force
+    Copy-Item -LiteralPath $exe -Destination (Join-Path $installDir 'vxc.exe') -Force
     Set-Content -Path (Join-Path $installDir $exeMarker) -Value 'installed by install.bat'
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (-not $userPath) { $userPath = '' }
@@ -226,16 +226,16 @@ function Install-App {
         [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
         Write-Host "Added $installDir to the user PATH (restart the shell to use it)."
     }
-    Write-Host "veroxin installed to $installDir\veroxin.exe"
+    Write-Host "vxc installed to $installDir\vxc.exe"
 }
 
 function Uninstall-App {
     $markerPath = Join-Path $installDir $exeMarker
     if (-not (Test-Path -LiteralPath $markerPath)) {
-        Write-Host "veroxin was not installed by install.bat at $installDir; left untouched."
+        Write-Host "vxc was not installed by install.bat at $installDir; left untouched."
         return
     }
-    $target = Join-Path $installDir 'veroxin.exe'
+    $target = Join-Path $installDir 'vxc.exe'
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force }
     Remove-Item -LiteralPath $markerPath -Force
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -243,7 +243,7 @@ function Uninstall-App {
         $parts = @($userPath -split ';' | Where-Object { $_ -and $_ -ne $installDir })
         [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')
     }
-    Write-Host "veroxin removed from $target"
+    Write-Host "vxc removed from $target"
 }
 
 function Install-FileIcons {

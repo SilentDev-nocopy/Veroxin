@@ -9,7 +9,7 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 build_dir="$script_dir/build"
-binary="$build_dir/veroxin"
+binary="$build_dir/vxc"
 install_dir="${VEROXIN_INSTALL_DIR:-$HOME/.local/bin}"
 source_dir="$script_dir/assets/linux"
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -101,7 +101,7 @@ build_app() {
         build_download_links >&2
         exit 1
     fi
-    if ! cmake --build "$build_dir" --target veroxin; then
+    if ! cmake --build "$build_dir" --target vxc; then
         echo "error: the Veroxin compiler failed to build." >&2
         echo "Download the required tools from:" >&2
         build_download_links >&2
@@ -115,8 +115,8 @@ install_app() {
         exit 1
     fi
     mkdir -p "$install_dir"
-    ln -sfn "$binary" "$install_dir/veroxin"
-    echo "veroxin installed to $install_dir/veroxin"
+    ln -sfn "$binary" "$install_dir/vxc"
+    echo "vxc installed to $install_dir/vxc"
 }
 
 refresh_mime() {

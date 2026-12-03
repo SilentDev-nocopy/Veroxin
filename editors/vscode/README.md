@@ -42,12 +42,12 @@ selection in the *File Icon Theme* and *Color Theme* pickers remains possible.
 
 ## Configuration
 
-Set `veroxin.executablePath` to the compiler binary. It defaults to `veroxin`; use an absolute
-path (for example `<repo>/build/veroxin`) if the compiler is not on `PATH`.
+Set `veroxin.executablePath` to the compiler binary. It defaults to `vxc`; use an absolute
+path (for example `<repo>/build/vxc`) if the compiler is not on `PATH`.
 
 ```json
 {
-  "veroxin.executablePath": "/home/user/Projects/Veroxin/build/veroxin"
+  "veroxin.executablePath": "/home/user/Projects/Veroxin/build/vxc"
 }
 ```
 

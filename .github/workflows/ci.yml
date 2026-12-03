@@ -60,7 +60,7 @@ jobs:
       - name: Verbose native build smoke test
         run: |
           export PATH="$LLVM_BIN:$PATH"
-          build/veroxin --verbose build tests/fixtures/native_module_app.vex
+          build/vxc --verbose build tests/fixtures/native_module_app.vex
           ./build/native_module_app
 
   compiler-llvm18:
@@ -93,7 +93,7 @@ jobs:
       - name: Verbose native build smoke test
         run: |
           export PATH="$LLVM_BIN:$PATH"
-          build/veroxin --verbose build tests/fixtures/native_module_app.vex
+          build/vxc --verbose build tests/fixtures/native_module_app.vex
           ./build/native_module_app
 
   vscode-extension:

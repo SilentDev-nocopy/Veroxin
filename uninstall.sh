@@ -7,7 +7,7 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-binary="$script_dir/build/veroxin"
+binary="$script_dir/build/vxc"
 install_dir="${VEROXIN_INSTALL_DIR:-$HOME/.local/bin}"
 source_dir="$script_dir/assets/linux"
 data_dir="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -60,18 +60,18 @@ if [[ -z "$mode" ]]; then
 fi
 
 uninstall_app() {
-    local link="$install_dir/veroxin"
+    local link="$install_dir/vxc"
     if [[ -L "$link" ]]; then
         if [[ "$(readlink "$link")" == "$binary" ]]; then
             rm -f "$link"
-            echo "veroxin removed from $link"
+            echo "vxc removed from $link"
         else
             echo "warning: $link points elsewhere; left untouched" >&2
         fi
     elif [[ -e "$link" ]]; then
         echo "warning: $link is not a symlink; left untouched" >&2
     else
-        echo "veroxin symlink not present at $link"
+        echo "vxc symlink not present at $link"
     fi
 }
 

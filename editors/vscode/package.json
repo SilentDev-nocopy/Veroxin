@@ -122,8 +122,8 @@
       "properties": {
         "veroxin.executablePath": {
           "type": "string",
-          "default": "veroxin",
-          "description": "Path to the Veroxin compiler executable used by the Check/Build/Clean commands."
+          "default": "vxc",
+          "description": "Path to the vxc compiler executable used by the Check/Build/Clean commands."
         }
       }
     }

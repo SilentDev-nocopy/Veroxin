@@ -23,7 +23,7 @@ namespace {
 
 void trace(bool verbose, const std::string& message) {
     if (verbose) {
-        std::cout << "[veroxin] " << message << '\n';
+        std::cout << "[vxc] " << message << '\n';
     }
 }
 

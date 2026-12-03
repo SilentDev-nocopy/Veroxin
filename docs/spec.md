@@ -243,7 +243,7 @@ diagnostic until the future version implements it.
 - LLVM IR is emitted into a build directory (`build/<name>.ll`) and compiled with
   `clang --target=<triple>` into `build/<name>`. Libraries declared by loaded modules are
   appended as `-l<name>`. Supported targets follow LLVM triples; a missing toolchain or
-  native library produces a clear diagnostic. `veroxin clean <path>` removes both artifacts.
+  native library produces a clear diagnostic. `vxc clean <path>` removes both artifacts.
 - Unused variables, unused functions and branches with no observable effect are removed.
   Variables local to local (file-private) functions are deliberately retained.
 - Verbose mode prints each compiler step with its input and result. There is no artificial
@@ -252,11 +252,11 @@ diagnostic until the future version implements it.
 ## 12. Command line interface
 
 ```
-veroxin version
-veroxin check [path]
-veroxin build [path] [-t <target>]
-veroxin clean [path]
-veroxin --help
+vxc version
+vxc check [path]
+vxc build [path] [-t <target>]
+vxc clean [path]
+vxc --help
 ```
 
 Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm64`,
@@ -267,7 +267,7 @@ Targets: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64`, `macos-arm6
 - `editors/vscode/` provides `.vex` and `native.vexcfg` language support: syntax highlighting,
   bracket/auto-closing configuration, snippets and the `veroxin.check`, `veroxin.build` and
   `veroxin.clean` commands. Commands save the active file and run the compiler in the integrated
-  terminal; the binary comes from the `veroxin.executablePath` setting (default `veroxin`).
+  terminal; the binary comes from the `veroxin.executablePath` setting (default `vxc`).
 - The extension contributes a self-contained **Veroxin Icons** file icon theme derived from the
   built-in **Seti** theme (its definition and `seti.woff` font are vendored in
   `editors/vscode/icons/`, because VS Code ignores `extends` in file icon themes): all non-Veroxin

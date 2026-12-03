@@ -5,14 +5,14 @@
 namespace vx::cli {
 
 const char* usage() {
-    return R"(Usage: veroxin <command> [path] [options]
+    return R"(Usage: vxc <command> [path] [options]
 
 Commands:
-  veroxin version
-  veroxin check [path]
-  veroxin build [path] [-t <target>]
-  veroxin clean [path]
-  veroxin --help
+  vxc version
+  vxc check [path]
+  vxc build [path] [-t <target>]
+  vxc clean [path]
+  vxc --help
 
 Options:
   -t, --target <target>  build target (default: host)
@@ -86,7 +86,7 @@ ParseResult parse(int argc, char* argv[]) {
     }
 
     if (options.command == Command::None) {
-        result.diagnostics.error("ECLI005", "missing command; try 'veroxin --help'");
+        result.diagnostics.error("ECLI005", "missing command; try 'vxc --help'");
         return result;
     }
     if (!options.target.empty() && options.command != Command::Build) {
