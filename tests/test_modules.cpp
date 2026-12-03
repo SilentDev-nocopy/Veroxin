@@ -119,7 +119,7 @@ int main() {
     }
     {
         vx::modules::NativeManifest manifest = vx::modules::parseNativeManifest(
-            "examples/Vexorin/Modules/SDL/native.vexcfg");
+            "Vexorin/Modules/SDL/native.vexcfg");
         check(!manifest.diagnostics.hasErrors(), "SDL manifest parses");
         const auto window = std::find_if(
             manifest.functions.begin(), manifest.functions.end(),

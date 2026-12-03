@@ -5,8 +5,8 @@
 </p>
 
 Veroxin is a statically typed programming language that compiles ahead of time to native
-executables. Its compiler is written in C++20, emits LLVM IR, and uses `clang` for assembly and
-linking.
+executables. It uses its own compiler, `vxc`, which is written in C++20, emits LLVM IR, and relies
+on `clang` only for assembly and linking.
 
 The canonical language reference is [docs/spec.md](docs/spec.md). The `.txt` files in the
 repository root are historical design notes.

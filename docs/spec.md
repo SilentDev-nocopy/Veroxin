@@ -226,7 +226,7 @@ native <helper> = <C symbol>(p:type[:abi], ...) -> <result_global>:type[:abi]
 - `type` lines are parsed and reserved for future record/struct support; they are not
   lowered in this version.
 
-The complete SDL3 example lives in `examples/Vexorin/Modules/SDL/` and
+The complete SDL3 module lives in `Vexorin/Modules/SDL/` and
 `examples/sdl_app.vex`: the user program only calls `SDL[init[]]`, `SDL[create_window[]]`,
 `SDL[wait[ms[int=16]]]`, `SDL[destroy[]]` and `SDL[quit[]]`.
 
