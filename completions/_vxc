@@ -1,0 +1,62 @@
+#compdef vxc
+
+# zsh completion for vxc (Veroxin compiler)
+
+_vxc_targets() {
+    local -a targets
+    targets=(
+        'linux-x64:Linux x86_64'
+        'linux-arm64:Linux ARM64'
+        'windows-x64:Windows x86_64'
+        'windows-arm64:Windows ARM64'
+        'macos-arm64:macOS ARM64'
+        'macos-x64:macOS x86_64'
+    )
+    _describe -t targets 'target' targets
+}
+
+_vxc() {
+    local curcontext="$curcontext" state line
+    typeset -A opt_args
+
+    _arguments -C \
+        '(-h --help)'{-h,--help}'[Show help]' \
+        '(--version)--version[Print compiler version]' \
+        '(- 1)--verbose[Print every compiler step]' \
+        '1:command:->command' \
+        '*::arg:->args'
+
+    case $state in
+        command)
+            local -a commands
+            commands=(
+                'version:Print compiler and language version'
+                'check:Parse and type-check a .vex file'
+                'build:Build a .vex file into an executable'
+                'clean:Remove generated build artifacts'
+            )
+            _describe -t commands 'command' commands
+            ;;
+        args)
+            case $words[1] in
+                build)
+                    _arguments \
+                        '(-t --target)'{-t,--target}'[Build target]:target:_vxc_targets' \
+                        '--verbose[Print every compiler step]' \
+                        '(-h --help)'{-h,--help}'[Show help]' \
+                        '1:source file:_files -g "*.vex"'
+                    ;;
+                check|clean)
+                    _arguments \
+                        '--verbose[Print every compiler step]' \
+                        '(-h --help)'{-h,--help}'[Show help]' \
+                        '1:source file:_files -g "*.vex"'
+                    ;;
+                *)
+                    ;;
+            esac
+            ;;
+    esac
+}
+
+_vxc "$@"

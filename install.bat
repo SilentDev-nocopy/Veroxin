@@ -227,6 +227,67 @@ function Install-App {
         Write-Host "Added $installDir to the user PATH (restart the shell to use it)."
     }
     Write-Host "vxc installed to $installDir\vxc.exe"
+    Install-PowerShellCompletion
+}
+
+function Get-CompletionScript {
+    return Join-Path $root 'completions\vxc.ps1'
+}
+
+function Install-PowerShellCompletion {
+    $script = Get-CompletionScript
+    if (-not (Test-Path -LiteralPath $script)) { return }
+    $destDir = if ($env:APPDATA) { Join-Path $env:APPDATA 'veroxin\completions' } else { Join-Path $HOME '.config\veroxin\completions' }
+    New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+    $dest = Join-Path $destDir 'vxc.ps1'
+    Copy-Item -LiteralPath $script -Destination $dest -Force
+    Write-Host "PowerShell completion installed to $dest"
+
+    $profilePath = $PROFILE.CurrentUserAllHosts
+    if (-not $profilePath) { return }
+    $begin = '# VEROXIN_VXC_COMPLETION_BEGIN'
+    $end = '# VEROXIN_VXC_COMPLETION_END'
+    $block = @(
+        $begin,
+        ('$vxcCompletion = "' + $dest.Replace('"', '`"') + '"'),
+        'if (Test-Path -LiteralPath $vxcCompletion) { . $vxcCompletion }',
+        $end
+    ) -join "`n"
+
+    New-Item -ItemType Directory -Path (Split-Path -Parent $profilePath) -Force | Out-Null
+    $text = if (Test-Path -LiteralPath $profilePath) { [System.IO.File]::ReadAllText($profilePath) } else { '' }
+    $pattern = '(?ms)^\s*# VEROXIN_VXC_COMPLETION_BEGIN.*?# VEROXIN_VXC_COMPLETION_END\s*'
+    if ([regex]::IsMatch($text, $pattern)) {
+        $updated = [regex]::Replace($text, $pattern, $block + "`n")
+    } elseif ($text.Trim().Length -eq 0) {
+        $updated = $block + "`n"
+    } else {
+        $updated = $text.TrimEnd() + "`n`n" + $block + "`n"
+    }
+    if ($updated -ne $text) { [System.IO.File]::WriteAllText($profilePath, $updated) }
+    Write-Host "PowerShell completion enabled in $profilePath (restart PowerShell to use it)."
+}
+
+function Uninstall-PowerShellCompletion {
+    $destDir = if ($env:APPDATA) { Join-Path $env:APPDATA 'veroxin\completions' } else { Join-Path $HOME '.config\veroxin\completions' }
+    $dest = Join-Path $destDir 'vxc.ps1'
+    if (Test-Path -LiteralPath $dest) {
+        Remove-Item -LiteralPath $dest -Force
+        Write-Host "PowerShell completion removed from $dest"
+    } else {
+        Write-Host "PowerShell completion not present at $dest"
+    }
+
+    $profilePath = $PROFILE.CurrentUserAllHosts
+    if ($profilePath -and (Test-Path -LiteralPath $profilePath)) {
+        $text = [System.IO.File]::ReadAllText($profilePath)
+        $pattern = '(?ms)^\s*# VEROXIN_VXC_COMPLETION_BEGIN.*?# VEROXIN_VXC_COMPLETION_END\s*'
+        $updated = [regex]::Replace($text, $pattern, '')
+        if ($updated -ne $text) {
+            [System.IO.File]::WriteAllText($profilePath, $updated.TrimEnd() + "`n")
+            Write-Host "PowerShell completion block removed from $profilePath"
+        }
+    }
 }
 
 function Uninstall-App {
@@ -244,6 +305,7 @@ function Uninstall-App {
         [Environment]::SetEnvironmentVariable('Path', ($parts -join ';'), 'User')
     }
     Write-Host "vxc removed from $target"
+    Uninstall-PowerShellCompletion
 }
 
 function Install-FileIcons {

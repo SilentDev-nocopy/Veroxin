@@ -117,6 +117,44 @@ install_app() {
     mkdir -p "$install_dir"
     ln -sfn "$binary" "$install_dir/vxc"
     echo "vxc installed to $install_dir/vxc"
+    install_completions
+}
+
+install_completions() {
+    local comp_dir="$script_dir/completions"
+    if [[ ! -d "$comp_dir" ]]; then
+        return
+    fi
+
+    local bash_dir="$data_dir/bash-completion/completions"
+    mkdir -p "$bash_dir"
+    cp "$comp_dir/vxc.bash" "$bash_dir/vxc"
+    echo "Bash completion installed to $bash_dir/vxc"
+
+    local zsh_dir="$data_dir/zsh/site-functions"
+    mkdir -p "$zsh_dir"
+    cp "$comp_dir/_vxc" "$zsh_dir/_vxc"
+    echo "Zsh completion installed to $zsh_dir/_vxc"
+
+    local fish_dir="$data_dir/fish/vendor_completions.d"
+    mkdir -p "$fish_dir"
+    cp "$comp_dir/vxc.fish" "$fish_dir/vxc.fish"
+    echo "Fish completion installed to $fish_dir/vxc.fish"
+}
+
+remove_completions() {
+    local removed=0
+    local path
+    for path in         "$data_dir/bash-completion/completions/vxc"         "$data_dir/zsh/site-functions/_vxc"         "$data_dir/fish/vendor_completions.d/vxc.fish"; do
+        if [[ -f "$path" ]]; then
+            rm -f "$path"
+            echo "Removed completion $path"
+            removed=1
+        fi
+    done
+    if [[ "$removed" -eq 0 ]]; then
+        echo "No shell completions found to remove."
+    fi
 }
 
 refresh_mime() {

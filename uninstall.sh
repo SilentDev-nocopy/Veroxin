@@ -73,6 +73,22 @@ uninstall_app() {
     else
         echo "vxc symlink not present at $link"
     fi
+    remove_completions
+}
+
+remove_completions() {
+    local removed=0
+    local path
+    for path in         "$data_dir/bash-completion/completions/vxc"         "$data_dir/zsh/site-functions/_vxc"         "$data_dir/fish/vendor_completions.d/vxc.fish"; do
+        if [[ -f "$path" ]]; then
+            rm -f "$path"
+            echo "Removed completion $path"
+            removed=1
+        fi
+    done
+    if [[ "$removed" -eq 0 ]]; then
+        echo "No shell completions found to remove."
+    fi
 }
 
 refresh_mime() {

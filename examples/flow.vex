@@ -1,5 +1,5 @@
 # Variables, conditions and a loop /#
-[FN:main]
+[FN:asd]
 [count:int=1]
 [limit:int=3]
 [greeting:str="Veroxin"]
@@ -16,4 +16,7 @@ count[@value:int=10]
 [/IF]
 
 count[(!-)]
-[/FN:main]
+[/FN:asd]
+
+fgh[]
+asd[]

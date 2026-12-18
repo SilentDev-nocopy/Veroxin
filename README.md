@@ -67,8 +67,12 @@ install.bat 3       # build and install everything
 ```
 
 The app installer places `vxc` in `VEROXIN_INSTALL_DIR` (Unix default: `~/.local/bin`;
-Windows default: `%LOCALAPPDATA%\Veroxin\bin`) and adds it to the user PATH. The matching
-uninstaller accepts the same three choices and removes only what it installed:
+Windows default: `%LOCALAPPDATA%\Veroxin\bin`) and adds it to the user PATH. On Unix (modes 1
+and 3) it also installs shell tab-completions for `vxc` (bash/zsh/fish) under
+`$XDG_DATA_HOME` (`~/.local/share` by default). On Windows (modes 1 and 3) it installs a
+PowerShell completion script and adds it to your PowerShell profile (`$PROFILE.CurrentUserAllHosts`).
+The matching uninstaller accepts the same three choices and removes only what it installed
+(including the shell completions):
 
 ```sh
 ./uninstall.sh      # interactive menu (Enter = 3)
