@@ -18,5 +18,5 @@ count[@value:int=10]
 count[(!-)]
 [/FN:asd]
 
-fgh[]
+
 asd[]
